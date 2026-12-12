@@ -1,0 +1,2511 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="GlassNote Math" />
+  <link id="pwa-manifest-link" rel="manifest" />
+  <link id="pwa-apple-icon" rel="apple-touch-icon" />
+  <title>GlassNote Math — Лист А4</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Ambidexter&family=Didact+Gothic&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Caveat:wght@500;700&family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=Oranienbaum&family=Ponimar&family=STIX+Two+Text:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    :root {
+      --glass-bg: rgba(255, 255, 255, 0.72);
+      --glass-bg-strong: rgba(255, 255, 255, 0.88);
+      --glass-border: rgba(255, 255, 255, 0.78);
+      --glass-shadow: 0 12px 32px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      --glass-blur: blur(18px) saturate(160%);
+    }
+
+    body.lite-mode {
+      --glass-bg: rgba(255, 255, 255, 0.96);
+      --glass-bg-strong: rgba(255, 255, 255, 0.99);
+      --glass-border: rgba(148, 163, 184, 0.45);
+      --glass-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+      --glass-blur: none;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', 'Didact Gothic', sans-serif;
+      background: linear-gradient(135deg, #e2e8f0 0%, #dbeafe 48%, #ede9fe 100%);
+      color: #0f172a;
+    }
+
+    canvas, header, aside, .drag-bar, .resize-handle {
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .liquid-glass {
+      background: var(--glass-bg);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+    }
+
+    .liquid-glass-strong {
+      background: var(--glass-bg-strong);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+    }
+
+    #board-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    #objects-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 10;
+    }
+
+    .board-object {
+      position: absolute;
+      border-radius: 16px;
+      pointer-events: auto;
+    }
+
+    .drag-bar {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 36px;
+      height: 12px;
+      border-radius: 9999px;
+      background: #2563eb;
+      border: 1.5px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22);
+      cursor: grab;
+      touch-action: none;
+      z-index: 5;
+    }
+
+    .drag-bar:active {
+      cursor: grabbing;
+    }
+
+    .board-editable {
+      width: 100%;
+      height: 100%;
+      border: none;
+      outline: none;
+      background: transparent;
+      border-radius: 16px;
+      resize: none;
+      line-height: 1.35;
+      font-size: 16px;
+      user-select: text;
+      -webkit-user-select: text;
+      touch-action: auto;
+    }
+
+    .board-table {
+      width: 100%;
+      height: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      border-radius: 14px;
+      overflow: hidden;
+      table-layout: fixed;
+    }
+
+    .board-table td {
+      border-right: 1px solid currentColor;
+      border-bottom: 1px solid currentColor;
+      padding: 0;
+      vertical-align: middle;
+    }
+
+    .board-table tr td:last-child {
+      border-right: none;
+    }
+
+    .board-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .board-table td input {
+      width: 100%;
+      height: 100%;
+      border: none;
+      outline: none;
+      background: transparent;
+      text-align: center;
+      padding: 2px 4px;
+      font-size: 16px;
+      user-select: text;
+      -webkit-user-select: text;
+      touch-action: auto;
+    }
+
+    .resize-handle {
+      position: absolute;
+      right: -6px;
+      bottom: -6px;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #2563eb;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+      cursor: nwse-resize;
+      touch-action: none;
+    }
+
+    @media (max-width: 768px) {
+      .side-rail {
+        width: 2.25rem !important;
+        top: 5.2rem !important;
+        bottom: 2.75rem !important;
+        left: 0.35rem !important;
+        padding-top: 0.2rem !important;
+        padding-bottom: 0.2rem !important;
+      }
+      .side-rail-btn {
+        width: 1.75rem !important;
+        height: 1.75rem !important;
+      }
+      .top-inspector-bar {
+        top: 2.85rem !important;
+        left: 2.85rem !important;
+        right: 0.35rem !important;
+        padding: 0.2rem 0.4rem !important;
+        gap: 0.25rem !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        max-width: calc(100vw - 3.2rem);
+      }
+      .floating-panel {
+        left: 2.85rem !important;
+        top: 5.2rem !important;
+        width: calc(100vw - 3.35rem) !important;
+        max-width: 15.5rem !important;
+        max-height: 55vh !important;
+        padding: 0.55rem !important;
+      }
+    }
+
+    .tool-btn.active {
+      background: #2563eb !important;
+      color: #ffffff !important;
+      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+    }
+
+    .font-didact { font-family: 'Didact Gothic', sans-serif; }
+    .font-ambidexter { font-family: 'Ambidexter', cursive, sans-serif; }
+    .font-inter { font-family: 'Inter', sans-serif; }
+    .font-caveat { font-family: 'Caveat', cursive, sans-serif; }
+    .font-playfair { font-family: 'Playfair Display', serif; }
+    .font-mono-math { font-family: 'JetBrains Mono', monospace; }
+
+    input[type="range"] {
+      accent-color: #2563eb;
+      cursor: pointer;
+      touch-action: pan-x;
+    }
+
+    #toast-box {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 60;
+    }
+
+    #toast-box.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="relative w-full h-full overflow-hidden">
+    <!-- Верхняя панель инструментов -->
+    <header class="fixed top-1.5 left-1.5 right-1.5 sm:top-2 sm:left-2.5 sm:right-2.5 z-30 flex flex-nowrap items-center justify-between gap-1 px-2 py-1 rounded-xl liquid-glass overflow-x-auto">
+      <div class="flex items-center gap-1.5 shrink-0">
+        <div class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center shadow-sm">
+          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+            <path d="M8 15h8" />
+            <path d="M12 11v8" />
+          </svg>
+        </div>
+        <div class="leading-tight hidden lg:block">
+          <div class="text-xs font-bold text-slate-800">GlassNote Math</div>
+          <div id="board-status" class="text-[10px] text-slate-500">Лист А4 • Жидкое стекло</div>
+        </div>
+      </div>
+
+      <!-- Навигация по страницам -->
+      <div class="flex items-center gap-0.5 bg-white/60 px-1 py-0.5 rounded-lg border border-white/70 shrink-0">
+        <button id="prev-page-btn" type="button" title="Предыдущая страница" class="p-1 rounded hover:bg-white text-slate-700">
+          <svg class="w-3 h-3 sm:w-3.5 sm:h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6" /></svg>
+        </button>
+        <span id="page-indicator" class="text-[10px] sm:text-[11px] font-semibold text-slate-700 px-1">1 / 1</span>
+        <button id="next-page-btn" type="button" title="Следующая страница" class="p-1 rounded hover:bg-white text-slate-700">
+          <svg class="w-3 h-3 sm:w-3.5 sm:h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6" /></svg>
+        </button>
+        <button id="add-page-btn" type="button" title="Добавить лист А4" class="ml-0.5 px-1.5 py-0.5 rounded bg-blue-600 text-white text-[10px] sm:text-[11px] font-medium hover:bg-blue-700 flex items-center gap-0.5">
+          <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+          <span>Лист</span>
+        </button>
+      </div>
+
+      <!-- Действия с файлом, отменой и режимом стекла -->
+      <div class="flex items-center gap-1 shrink-0">
+        <button id="undo-btn" type="button" title="Отменить" class="p-1 sm:p-1.5 rounded-lg bg-white/70 hover:bg-white text-slate-700 border border-white/70">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11" /></svg>
+        </button>
+        <button id="delete-sel-btn" type="button" title="Удалить выбранное" class="p-1 sm:p-1.5 rounded-lg bg-white/70 hover:bg-rose-50 text-rose-600 border border-white/70">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /><path d="M10 11v6" /><path d="M14 11v6" /></svg>
+        </button>
+        <label class="px-1.5 py-0.5 sm:px-2 sm:py-1 rounded-lg bg-white/75 hover:bg-white text-slate-700 text-[10px] sm:text-[11px] font-medium border border-white/70 cursor-pointer flex items-center gap-0.5">
+          <svg class="w-3 h-3 sm:w-3.5 sm:h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /></svg>
+          <span>PDF</span>
+          <input id="pdf-input" type="file" accept="application/pdf" class="hidden" />
+        </label>
+        <button id="export-pdf-btn" type="button" class="px-1.5 py-0.5 sm:px-2 sm:py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[10px] sm:text-[11px] font-medium flex items-center gap-0.5">
+          <svg class="w-3 h-3 sm:w-3.5 sm:h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>
+          <span class="hidden md:inline">Скачать</span>
+        </button>
+        <button id="glass-toggle-btn" type="button" title="Переключить режим стекла / быстрый режим" class="px-1.5 py-0.5 sm:px-2 sm:py-1 rounded-lg bg-white/75 hover:bg-white text-slate-700 text-[10px] sm:text-[11px] font-medium border border-white/70 flex items-center gap-0.5">
+          <svg class="w-3 h-3 sm:w-3.5 sm:h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2" /><polyline points="2 17 12 22 22 17" /><polyline points="2 12 12 17 22 12" /></svg>
+          <span id="glass-mode-text">Стекло</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Левая вертикальная панель инструментов -->
+    <aside class="side-rail fixed left-1.5 sm:left-2.5 top-20 sm:top-20 bottom-11 sm:bottom-12 z-30 w-10 sm:w-11 py-1 rounded-xl liquid-glass flex flex-col items-center justify-between overflow-y-auto">
+      <div class="flex flex-col items-center gap-0.5 sm:gap-1">
+        <button data-tool="select" type="button" title="Выделение и перетаскивание" class="tool-btn side-rail-btn active w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-white/80 shrink-0">
+          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 3 7.07 16.97 2.51-7.39 7.39-2.51L3 3z" /><path d="m13 13 6 6" /></svg>
+        </button>
+        <button data-tool="pan" type="button" title="Двигать лист" class="tool-btn side-rail-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-white/80 shrink-0">
+          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0" /><path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2" /><path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8" /><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" /></svg>
+        </button>
+        <button data-tool="pen" type="button" title="Векторная ручка" class="tool-btn side-rail-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-white/80 shrink-0">
+          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19l7-7 3 3-7 7-3-3z" /><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" /><path d="m2 2 7.586 7.586" /><circle cx="11" cy="11" r="2" /></svg>
+        </button>
+        <button data-tool="marker" type="button" title="Маркер" class="tool-btn side-rail-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-white/80 shrink-0">
+          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 11-6 6v3h3l6-6" /><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4" /></svg>
+        </button>
+        <button data-tool="eraser" type="button" title="Стёрка" class="tool-btn side-rail-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-white/80 shrink-0">
+          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21" /><path d="M22 21H7" /><path d="m5 11 9 9" /></svg>
+        </button>
+        <button data-tool="lasso" type="button" title="Лассо" class="tool-btn side-rail-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-white/80 shrink-0">
+          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 22a5 5 0 0 1-2-4" /><path d="M3.3 14A6.8 6.8 0 0 1 2 10c0-4.4 4.5-8 10-8s10 3.6 10 8-4.5 8-10 8a12 12 0 0 1-3-.4" /><circle cx="5" cy="16" r="2" /></svg>
+        </button>
+        <button data-tool="pointer" type="button" title="Указка" class="tool-btn side-rail-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-white/80 shrink-0">
+          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3" /><path d="M12 2v3" /><path d="M12 19v3" /><path d="M2 12h3" /><path d="M19 12h3" /></svg>
+        </button>
+      </div>
+
+      <div class="w-5 h-px bg-slate-300/70 my-0.5 shrink-0"></div>
+
+      <div class="flex flex-col items-center gap-0.5 sm:gap-1">
+        <button id="add-text-btn" type="button" title="Добавить текстовое окошко" class="side-rail-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-white/80 shrink-0">
+          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 7 4 4 20 4 20 7" /><line x1="9" y1="20" x2="15" y2="20" /><line x1="12" y1="4" x2="12" y2="20" /></svg>
+        </button>
+        <button id="toggle-shapes-btn" type="button" title="Фигуры, линии и стрелки" class="side-rail-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-white/80 shrink-0">
+          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 20h20L12 3z" /></svg>
+        </button>
+        <button id="toggle-table-btn" type="button" title="Добавить таблицу" class="side-rail-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-white/80 shrink-0">
+          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M3 9h18" /><path d="M3 15h18" /><path d="M12 3v18" /></svg>
+        </button>
+        <button id="add-sticky-btn" type="button" title="Стикер-бумажка" class="side-rail-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-white/80 shrink-0">
+          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15.5 3H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z" /><polyline points="14 3 14 9 20 9" /></svg>
+        </button>
+        <label title="Добавить фото" class="side-rail-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-white/80 cursor-pointer shrink-0">
+          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></svg>
+          <input id="photo-input" type="file" accept="image/*" class="hidden" />
+        </label>
+        <button id="toggle-formula-btn" type="button" title="Формулы" class="side-rail-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-white/80 shrink-0">
+          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 7c0-1.7-1.3-3-3-3h-2c-1.7 0-3 1.3-3 3v10c0 1.7-1.3 3-3 3H6" /><path d="M8 12h8" /></svg>
+        </button>
+        <button id="toggle-paper-btn" type="button" title="Бумага и сетка" class="side-rail-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-white/80 shrink-0">
+          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M3 9h18" /><path d="M3 15h18" /><path d="M9 3v18" /><path d="M15 3v18" /></svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Верхний инспектор цвета, шрифта и цвета окошка -->
+    <div id="top-inspector" class="top-inspector-bar fixed top-11 sm:top-12 left-12 sm:left-14 right-2 sm:right-auto z-20 px-2 py-1 rounded-xl liquid-glass flex flex-nowrap items-center gap-1.5 sm:gap-2.5 text-[10px] sm:text-[11px] overflow-x-auto">
+      <div class="flex items-center gap-1 shrink-0">
+        <input id="color-picker" type="color" value="#1e293b" title="Цвет" class="w-4 h-4 sm:w-5 sm:h-5 rounded cursor-pointer border-0 bg-transparent" />
+      </div>
+
+      <div class="flex items-center gap-1 shrink-0">
+        <input id="width-slider" type="range" min="1" max="24" value="3" title="Толщина" class="w-12 sm:w-16 h-1.5" />
+        <span id="width-val" class="text-slate-700 font-semibold w-3.5 text-right">3</span>
+      </div>
+
+      <div class="flex items-center gap-1 shrink-0">
+        <select id="font-family-select" title="Шрифт" class="px-1.5 py-0.5 rounded-md bg-white/80 border border-white text-slate-800 text-[10px] sm:text-[11px] outline-none max-w-[100px] sm:max-w-[130px]">
+          <option value="'Didact Gothic', sans-serif">Didact Gothic</option>
+          <option value="'Ambidexter', cursive, sans-serif">Ambidexter</option>
+          <option value="'Old Standard TT', serif">Old Standard TT</option>
+          <option value="'Oranienbaum', serif">Oranienbaum</option>
+          <option value="'Ponimar', serif">Ponimar</option>
+          <option value="'Times New Roman', Times, serif">Times New Roman</option>
+          <option value="'STIX Two Text', 'Playfair Display', serif">Математический</option>
+          <option value="'Inter', sans-serif">Inter</option>
+          <option value="'Caveat', cursive, sans-serif">Caveat</option>
+          <option value="'Playfair Display', serif">Playfair Display</option>
+          <option value="'JetBrains Mono', monospace">JetBrains Mono</option>
+        </select>
+      </div>
+
+      <div class="flex items-center gap-1 shrink-0">
+        <input id="box-bg-color-input" type="color" value="#ffffff" title="Цвет окошка" class="w-4 h-4 sm:w-5 sm:h-5 rounded cursor-pointer border-0 bg-transparent" />
+        <button id="box-bg-transparent-btn" type="button" class="px-1 py-0.5 rounded bg-white/80 hover:bg-white border border-white text-[10px] text-slate-700">Прозр.</button>
+      </div>
+    </div>
+
+    <!-- Панель геометрических фигур, линий и стрелок -->
+    <div id="shapes-panel" class="floating-panel hidden fixed left-16 sm:left-20 top-28 sm:top-36 z-30 w-72 max-h-[68vh] overflow-y-auto p-3 sm:p-3.5 rounded-2xl liquid-glass-strong space-y-2.5 text-xs">
+      <div class="flex items-center justify-between">
+        <span class="font-bold text-slate-800">Фигуры, линии и стрелки</span>
+        <button type="button" data-close-panel="shapes-panel" class="text-slate-500 hover:text-slate-800 px-1.5">✕</button>
+      </div>
+      <div class="grid grid-cols-3 gap-1.5">
+        <button type="button" data-shape="line" class="shape-btn px-2 py-1.5 rounded-xl bg-white/80 hover:bg-blue-50 border border-slate-200/80 text-slate-700 font-medium">Отрезок</button>
+        <button type="button" data-shape="dashed" class="shape-btn px-2 py-1.5 rounded-xl bg-white/80 hover:bg-blue-50 border border-slate-200/80 text-slate-700 font-medium">Пунктир</button>
+        <button type="button" data-shape="arrow" class="shape-btn px-2 py-1.5 rounded-xl bg-white/80 hover:bg-blue-50 border border-slate-200/80 text-slate-700 font-medium">Стрелка</button>
+        <button type="button" data-shape="darrow" class="shape-btn px-2 py-1.5 rounded-xl bg-white/80 hover:bg-blue-50 border border-slate-200/80 text-slate-700 font-medium">Дв. стрелка</button>
+        <button type="button" data-shape="triangle" class="shape-btn px-2 py-1.5 rounded-xl bg-white/80 hover:bg-blue-50 border border-slate-200/80 text-slate-700 font-medium">Треугольник</button>
+        <button type="button" data-shape="right_tri" class="shape-btn px-2 py-1.5 rounded-xl bg-white/80 hover:bg-blue-50 border border-slate-200/80 text-slate-700 font-medium">Прям. тр.</button>
+        <button type="button" data-shape="rect" class="shape-btn px-2 py-1.5 rounded-xl bg-white/80 hover:bg-blue-50 border border-slate-200/80 text-slate-700 font-medium">Прямоугольник</button>
+        <button type="button" data-shape="parallelogram" class="shape-btn px-2 py-1.5 rounded-xl bg-white/80 hover:bg-blue-50 border border-slate-200/80 text-slate-700 font-medium">Параллелограмм</button>
+        <button type="button" data-shape="trapezoid" class="shape-btn px-2 py-1.5 rounded-xl bg-white/80 hover:bg-blue-50 border border-slate-200/80 text-slate-700 font-medium">Трапеция</button>
+        <button type="button" data-shape="circle" class="shape-btn px-2 py-1.5 rounded-xl bg-white/80 hover:bg-blue-50 border border-slate-200/80 text-slate-700 font-medium">Окружность</button>
+        <button type="button" data-shape="cone" class="shape-btn px-2 py-1.5 rounded-xl bg-blue-600 text-white font-medium">Конус</button>
+        <button type="button" data-shape="frustum" class="shape-btn px-2 py-1.5 rounded-xl bg-white/80 hover:bg-blue-50 border border-slate-200/80 text-slate-700 font-medium">Усеч. конус</button>
+        <button type="button" data-shape="cylinder" class="shape-btn px-2 py-1.5 rounded-xl bg-white/80 hover:bg-blue-50 border border-slate-200/80 text-slate-700 font-medium">Цилиндр</button>
+        <button type="button" data-shape="prism" class="shape-btn px-2 py-1.5 rounded-xl bg-white/80 hover:bg-blue-50 border border-slate-200/80 text-slate-700 font-medium">Призма</button>
+        <button type="button" data-shape="pyramid" class="shape-btn px-2 py-1.5 rounded-xl bg-white/80 hover:bg-blue-50 border border-slate-200/80 text-slate-700 font-medium">Пирамида</button>
+      </div>
+
+      <div class="space-y-2 pt-1 border-t border-slate-200/70">
+        <div class="flex items-center justify-between">
+          <span>Ширина / размер:</span>
+          <span id="shape-size-val" class="font-semibold">140</span>
+        </div>
+        <input id="shape-size-slider" type="range" min="40" max="360" value="140" class="w-full" />
+
+        <div class="flex items-center justify-between">
+          <span>Высота:</span>
+          <span id="shape-height-val" class="font-semibold">120</span>
+        </div>
+        <input id="shape-height-slider" type="range" min="30" max="340" value="120" class="w-full" />
+      </div>
+
+      <button id="insert-shape-btn" type="button" class="w-full py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold">Добавить фигуру на лист</button>
+    </div>
+
+    <!-- Панель таблиц -->
+    <div id="table-panel" class="floating-panel hidden fixed left-16 sm:left-20 top-28 sm:top-36 z-30 w-72 max-h-[68vh] overflow-y-auto p-3 sm:p-3.5 rounded-2xl liquid-glass-strong space-y-2.5 text-xs">
+      <div class="flex items-center justify-between">
+        <span class="font-bold text-slate-800">Добавить таблицу</span>
+        <button type="button" data-close-panel="table-panel" class="text-slate-500 hover:text-slate-800 px-1.5">✕</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div class="space-y-1">
+          <div class="flex items-center justify-between">
+            <span>Строки:</span>
+            <span id="table-rows-val" class="font-semibold">3</span>
+          </div>
+          <input id="table-rows-slider" type="range" min="1" max="10" value="3" class="w-full" />
+        </div>
+        <div class="space-y-1">
+          <div class="flex items-center justify-between">
+            <span>Столбцы:</span>
+            <span id="table-cols-val" class="font-semibold">3</span>
+          </div>
+          <input id="table-cols-slider" type="range" min="1" max="8" value="3" class="w-full" />
+        </div>
+      </div>
+      <div class="flex items-center justify-between">
+        <span>Цвет таблицы:</span>
+        <input id="table-bg-picker" type="color" value="#ffffff" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent" />
+      </div>
+      <div class="flex items-center justify-between">
+        <span>Шрифт таблицы:</span>
+        <select id="table-font-select" class="px-2 py-1 rounded-lg bg-white/80 border border-slate-200 text-slate-800 text-xs outline-none">
+          <option value="'Didact Gothic', sans-serif">Didact Gothic</option>
+          <option value="'Ambidexter', cursive, sans-serif">Ambidexter</option>
+          <option value="'Old Standard TT', serif">Old Standard TT</option>
+          <option value="'Oranienbaum', serif">Oranienbaum</option>
+          <option value="'Ponimar', serif">Ponimar</option>
+          <option value="'Times New Roman', Times, serif">Times New Roman</option>
+          <option value="'STIX Two Text', 'Playfair Display', serif">Математический</option>
+          <option value="'Inter', sans-serif">Inter</option>
+        </select>
+      </div>
+      <button id="insert-table-btn" type="button" class="w-full py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold">Вставить таблицу</button>
+    </div>
+
+    <!-- Панель формул -->
+    <div id="formula-panel" class="floating-panel hidden fixed left-16 sm:left-20 top-28 sm:top-36 z-30 w-80 p-3 sm:p-3.5 rounded-2xl liquid-glass-strong space-y-2.5 text-xs max-h-[68vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <span class="font-bold text-slate-800">Формулы и выражения</span>
+        <button type="button" data-close-panel="formula-panel" class="text-slate-500 hover:text-slate-800 px-1.5">✕</button>
+      </div>
+      <div class="grid grid-cols-4 gap-1.5">
+        <button type="button" data-snippet="\frac{a}{b}" class="formula-snip py-1.5 rounded-lg bg-white/80 hover:bg-blue-50 border border-slate-200 font-mono">a/b</button>
+        <button type="button" data-snippet="^{n}" class="formula-snip py-1.5 rounded-lg bg-white/80 hover:bg-blue-50 border border-slate-200 font-mono">xⁿ</button>
+        <button type="button" data-snippet="_{i}" class="formula-snip py-1.5 rounded-lg bg-white/80 hover:bg-blue-50 border border-slate-200 font-mono">xᵢ</button>
+        <button type="button" data-snippet="\sqrt[n]{x}" class="formula-snip py-1.5 rounded-lg bg-white/80 hover:bg-blue-50 border border-slate-200 font-mono">ⁿ√x</button>
+        <button type="button" data-snippet="\sqrt{x^2 + y^2}" class="formula-snip py-1.5 rounded-lg bg-white/80 hover:bg-blue-50 border border-slate-200 font-mono">√x</button>
+        <button type="button" data-snippet="\int_{a}^{b} f(x)\,dx" class="formula-snip py-1.5 rounded-lg bg-white/80 hover:bg-blue-50 border border-slate-200 font-mono">∫</button>
+        <button type="button" data-snippet="\sum_{i=1}^{n} x_i" class="formula-snip py-1.5 rounded-lg bg-white/80 hover:bg-blue-50 border border-slate-200 font-mono">Σ</button>
+        <button type="button" data-snippet="\lim_{x \to 0}" class="formula-snip py-1.5 rounded-lg bg-white/80 hover:bg-blue-50 border border-slate-200 font-mono">lim</button>
+      </div>
+
+      <div class="space-y-1">
+        <div class="text-[11px] font-medium text-slate-600">Греческий алфавит:</div>
+        <div class="grid grid-cols-6 gap-1">
+          <button type="button" data-snippet="\alpha " class="formula-snip py-1 rounded bg-white/80 hover:bg-blue-50 border border-slate-200 font-serif text-sm">α</button>
+          <button type="button" data-snippet="\beta " class="formula-snip py-1 rounded bg-white/80 hover:bg-blue-50 border border-slate-200 font-serif text-sm">β</button>
+          <button type="button" data-snippet="\gamma " class="formula-snip py-1 rounded bg-white/80 hover:bg-blue-50 border border-slate-200 font-serif text-sm">γ</button>
+          <button type="button" data-snippet="\delta " class="formula-snip py-1 rounded bg-white/80 hover:bg-blue-50 border border-slate-200 font-serif text-sm">δ</button>
+          <button type="button" data-snippet="\epsilon " class="formula-snip py-1 rounded bg-white/80 hover:bg-blue-50 border border-slate-200 font-serif text-sm">ε</button>
+          <button type="button" data-snippet="\zeta " class="formula-snip py-1 rounded bg-white/80 hover:bg-blue-50 border border-slate-200 font-serif text-sm">ζ</button>
+          <button type="button" data-snippet="\eta " class="formula-snip py-1 rounded bg-white/80 hover:bg-blue-50 border border-slate-200 font-serif text-sm">η</button>
+          <button type="button" data-snippet="\theta " class="formula-snip py-1 rounded bg-white/80 hover:bg-blue-50 border border-slate-200 font-serif text-sm">θ</button>
+          <button type="button" data-snippet="\lambda " class="formula-snip py-1 rounded bg-white/80 hover:bg-blue-50 border border-slate-200 font-serif text-sm">λ</button>
+          <button type="button" data-snippet="\mu " class="formula-snip py-1 rounded bg-white/80 hover:bg-blue-50 border border-slate-200 font-serif text-sm">μ</button>
+          <button type="button" data-snippet="\nu " class="formula-snip py-1 rounded bg-white/80 hover:bg-blue-50 border border-slate-200 font-serif text-sm">ν</button>
+          <button type="button" data-snippet="\xi " class="formula-snip py-1 rounded bg-white/80 hover:bg-blue-50 border border-slate-200 font-serif text-sm">ξ</button>
+          <button type="button" data-snippet="\pi " class="formula-snip py-1 rounded bg-white/80 hover:bg-blue-50 border border-slate-200 font-serif text-sm">π</button>
+          <button type="button" data-snippet="\rho " class="formula-snip py-1 rounded bg-white/80 hover:bg-blue-50 border border-slate-200 font-serif text-sm">ρ</button>
+          <button type="button" data-snippet="\sigma " class="formula-snip py-1 rounded bg-white/80 hover:bg-blue-50 border border-slate-200 font-serif text-sm">σ</button>
+          <button type="button" data-snippet="\tau " class="formula-snip py-1 rounded bg-white/80 hover:bg-blue-50 border border-slate-200 font-serif text-sm">τ</button>
+          <button type="button" data-snippet="\phi " class="formula-snip py-1 rounded bg-white/80 hover:bg-blue-50 border border-slate-200 font-serif text-sm">φ</button>
+          <button type="button" data-snippet="\chi " class="formula-snip py-1 rounded bg-white/80 hover:bg-blue-50 border border-slate-200 font-serif text-sm">χ</button>
+          <button type="button" data-snippet="\psi " class="formula-snip py-1 rounded bg-white/80 hover:bg-blue-50 border border-slate-200 font-serif text-sm">ψ</button>
+          <button type="button" data-snippet="\omega " class="formula-snip py-1 rounded bg-white/80 hover:bg-blue-50 border border-slate-200 font-serif text-sm">ω</button>
+          <button type="button" data-snippet="\Delta " class="formula-snip py-1 rounded bg-white/80 hover:bg-blue-50 border border-slate-200 font-serif text-sm">Δ</button>
+          <button type="button" data-snippet="\Theta " class="formula-snip py-1 rounded bg-white/80 hover:bg-blue-50 border border-slate-200 font-serif text-sm">Θ</button>
+          <button type="button" data-snippet="\Sigma " class="formula-snip py-1 rounded bg-white/80 hover:bg-blue-50 border border-slate-200 font-serif text-sm">Σ</button>
+          <button type="button" data-snippet="\Omega " class="formula-snip py-1 rounded bg-white/80 hover:bg-blue-50 border border-slate-200 font-serif text-sm">Ω</button>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between">
+        <span>Шрифт формулы:</span>
+        <select id="formula-font-select" class="px-2 py-1 rounded-lg bg-white/80 border border-slate-200 text-slate-800 text-xs outline-none">
+          <option value="'STIX Two Text', 'Playfair Display', serif">Математический</option>
+          <option value="'Old Standard TT', serif">Old Standard TT</option>
+          <option value="'Times New Roman', Times, serif">Times New Roman</option>
+          <option value="'Oranienbaum', serif">Oranienbaum</option>
+          <option value="'Ponimar', serif">Ponimar</option>
+          <option value="'Didact Gothic', sans-serif">Didact Gothic</option>
+          <option value="'Ambidexter', cursive, sans-serif">Ambidexter</option>
+        </select>
+      </div>
+
+      <textarea id="formula-input" rows="2" class="w-full p-2 rounded-xl bg-white/90 border border-slate-200 font-mono text-xs text-slate-800 outline-none" placeholder="Введите формулу, например: \sqrt[3]{x^2} + \alpha_1"></textarea>
+      <div id="formula-preview" class="p-2.5 rounded-xl bg-white/80 border border-slate-200/80 text-center text-sm font-semibold text-slate-800 min-h-[42px] flex items-center justify-center"></div>
+      <button id="insert-formula-btn" type="button" class="w-full py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold">Вставить формулу на лист</button>
+    </div>
+
+    <!-- Панель настройки бумаги и сетки -->
+    <div id="paper-panel" class="floating-panel hidden fixed left-16 sm:left-20 top-28 sm:top-36 z-30 w-72 max-h-[68vh] overflow-y-auto p-3 sm:p-3.5 rounded-2xl liquid-glass-strong space-y-2.5 text-xs">
+      <div class="flex items-center justify-between">
+        <span class="font-bold text-slate-800">Лист А4 и сетка</span>
+        <button type="button" data-close-panel="paper-panel" class="text-slate-500 hover:text-slate-800 px-1.5">✕</button>
+      </div>
+      <div class="grid grid-cols-4 gap-1.5">
+        <button type="button" data-grid="grid" class="grid-type-btn py-1.5 rounded-xl bg-blue-600 text-white font-medium">Клетки</button>
+        <button type="button" data-grid="dots" class="grid-type-btn py-1.5 rounded-xl bg-white/80 text-slate-700 font-medium">Точки</button>
+        <button type="button" data-grid="lines" class="grid-type-btn py-1.5 rounded-xl bg-white/80 text-slate-700 font-medium">Линии</button>
+        <button type="button" data-grid="none" class="grid-type-btn py-1.5 rounded-xl bg-white/80 text-slate-700 font-medium">Чистый</button>
+      </div>
+      <div class="flex items-center justify-between">
+        <span>Цвет листа:</span>
+        <input id="sheet-bg-picker" type="color" value="#ffffff" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent" />
+      </div>
+      <div class="flex items-center justify-between">
+        <span>Цвет клеток/точек:</span>
+        <input id="grid-color-picker" type="color" value="#94a3b8" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent" />
+      </div>
+      <div class="space-y-1">
+        <div class="flex items-center justify-between">
+          <span>Размер клетки:</span>
+          <span id="grid-size-val" class="font-semibold">28</span>
+        </div>
+        <input id="grid-size-slider" type="range" min="12" max="64" value="28" class="w-full" />
+      </div>
+    </div>
+
+    <!-- Нижняя панель масштаба -->
+    <div class="fixed bottom-3 right-3 z-30 px-2.5 py-1.5 rounded-2xl liquid-glass flex items-center gap-1.5 text-xs">
+      <button id="zoom-out-btn" type="button" class="px-2 py-1 rounded-lg hover:bg-white/80 font-bold text-slate-700">−</button>
+      <button id="zoom-reset-btn" type="button" class="px-2 py-1 rounded-lg hover:bg-white/80 font-semibold text-slate-700">100%</button>
+      <button id="zoom-in-btn" type="button" class="px-2 py-1 rounded-lg hover:bg-white/80 font-bold text-slate-700">+</button>
+    </div>
+
+    <!-- Холст и слой объектов -->
+    <canvas id="board-canvas"></canvas>
+    <div id="objects-layer"></div>
+
+    <!-- Тост уведомлений -->
+    <div id="toast-box" class="px-4 py-2 rounded-2xl liquid-glass-strong text-xs font-semibold text-slate-800"></div>
+  </div>
+
+  <script>
+    (function () {
+      // Настройка иконки и PWA-манифеста прямо из страницы
+      function createAppIconDataUrl(size) {
+        const ic = document.createElement('canvas');
+        ic.width = size;
+        ic.height = size;
+        const ictx = ic.getContext('2d');
+        ictx.fillStyle = '#2563eb';
+        ictx.beginPath();
+        const r = size * 0.22;
+        ictx.moveTo(r, 0);
+        ictx.lineTo(size - r, 0);
+        ictx.quadraticCurveTo(size, 0, size, r);
+        ictx.lineTo(size, size - r);
+        ictx.quadraticCurveTo(size, size, size - r, size);
+        ictx.lineTo(r, size);
+        ictx.quadraticCurveTo(0, size, 0, size - r);
+        ictx.lineTo(0, r);
+        ictx.quadraticCurveTo(0, 0, r, 0);
+        ictx.closePath();
+        ictx.fill();
+
+        ictx.fillStyle = '#ffffff';
+        ictx.font = `700 ${Math.round(size * 0.44)}px Inter, sans-serif`;
+        ictx.textAlign = 'center';
+        ictx.textBaseline = 'middle';
+        ictx.fillText('A4', size / 2, size * 0.53);
+        return ic.toDataURL('image/png');
+      }
+
+      const icon192 = createAppIconDataUrl(192);
+      const icon512 = createAppIconDataUrl(512);
+      const appleIcon = document.getElementById('pwa-apple-icon');
+      if (appleIcon) appleIcon.href = icon192;
+
+      const manifestObj = {
+        name: 'GlassNote Math',
+        short_name: 'GlassNote',
+        description: 'Лист А4 для заметок, геометрии и формул',
+        start_url: './',
+        scope: './',
+        display: 'standalone',
+        orientation: 'any',
+        background_color: '#e2e8f0',
+        theme_color: '#2563eb',
+        icons: [
+          { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+          { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+        ]
+      };
+      const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+      const manifestUrl = URL.createObjectURL(manifestBlob);
+      const manifestLink = document.getElementById('pwa-manifest-link');
+      if (manifestLink) manifestLink.href = manifestUrl;
+
+      if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+        const swCode = `
+          const CACHE_NAME = 'glassnote-math-v1';
+          self.addEventListener('install', (event) => {
+            event.waitUntil(
+              caches.open(CACHE_NAME).then((cache) => cache.addAll(['./', './index.html']).catch(() => {}))
+            );
+            self.skipWaiting();
+          });
+          self.addEventListener('activate', (event) => {
+            event.waitUntil(self.clients.claim());
+          });
+          self.addEventListener('fetch', (event) => {
+            if (event.request.method !== 'GET') return;
+            event.respondWith(
+              caches.match(event.request).then((cached) => {
+                const networkFetch = fetch(event.request)
+                  .then((res) => {
+                    if (res && res.status === 200) {
+                      const copy = res.clone();
+                      caches.open(CACHE_NAME).then((c) => c.put(event.request, copy)).catch(() => {});
+                    }
+                    return res;
+                  })
+                  .catch(() => cached);
+                return cached || networkFetch;
+              })
+            );
+          });
+        `;
+        const swBlob = new Blob([swCode], { type: 'application/javascript' });
+        const swUrl = URL.createObjectURL(swBlob);
+        navigator.serviceWorker.register(swUrl).catch(() => {});
+      }
+
+      if (window.pdfjsLib && pdfjsLib.GlobalWorkerOptions) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc =
+          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      }
+
+      const canvas = document.getElementById('board-canvas');
+      const ctx = canvas.getContext('2d');
+      const objectsLayer = document.getElementById('objects-layer');
+      const toastBox = document.getElementById('toast-box');
+
+      const SHEET_WIDTH = 794;
+      const SHEET_HEIGHT = 1123;
+
+      const state = {
+        tool: 'select',
+        color: '#1e293b',
+        strokeWidth: 3,
+        fontFamily: "'Didact Gothic', sans-serif",
+        boxBgColor: '#ffffff',
+        shapeType: 'cone',
+        shapeSize: 140,
+        shapeHeight: 120,
+        tableRows: 3,
+        tableCols: 3,
+        tableBgColor: '#ffffff',
+        tableFontFamily: "'Didact Gothic', sans-serif",
+        formulaFontFamily: "'STIX Two Text', 'Playfair Display', serif",
+        gridType: 'grid',
+        bgColor: '#ffffff',
+        gridColor: '#94a3b8',
+        gridSize: 28,
+        cameraX: 90,
+        cameraY: 84,
+        zoom: 1,
+        liteMode: false,
+        currentPageIndex: 0,
+        pages: []
+      };
+
+      function createPage() {
+        return {
+          strokes: [],
+          objects: [],
+          history: []
+        };
+      }
+
+      state.pages.push(createPage());
+
+      function getCurrentPage() {
+        return state.pages[state.currentPageIndex] || state.pages[0];
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        if (!toastBox) return;
+        toastBox.textContent = msg;
+        toastBox.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastBox.classList.remove('show'), 2200);
+      }
+
+      function pushHistory(page) {
+        page.history.push(JSON.stringify({ strokes: page.strokes, objects: page.objects }));
+        if (page.history.length > 25) page.history.shift();
+      }
+
+      function undo() {
+        const page = getCurrentPage();
+        if (!page.history.length) return showToast('Нечего отменять');
+        const prev = JSON.parse(page.history.pop());
+        page.strokes = prev.strokes || [];
+        page.objects = prev.objects || [];
+        renderAll();
+        showToast('Отменено');
+      }
+
+      function screenToWorld(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: (clientX - rect.left - state.cameraX) / state.zoom,
+          y: (clientY - rect.top - state.cameraY) / state.zoom
+        };
+      }
+
+      function clearSelections() {
+        const page = getCurrentPage();
+        page.strokes.forEach((s) => (s.selected = false));
+        page.objects.forEach((o) => (o.selected = false));
+      }
+
+      function selectObject(id) {
+        const page = getCurrentPage();
+        clearSelections();
+        const found = page.objects.find((o) => o.id === id);
+        if (found) found.selected = true;
+        renderAll();
+      }
+
+      function updatePageIndicator() {
+        document.getElementById('page-indicator').textContent =
+          `${state.currentPageIndex + 1} / ${state.pages.length}`;
+      }
+
+      function setTool(nextTool) {
+        state.tool = nextTool;
+        document.querySelectorAll('.tool-btn').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.tool === nextTool);
+        });
+        canvas.style.cursor =
+          nextTool === 'pan' ? 'grab' : nextTool === 'select' ? 'default' : 'crosshair';
+      }
+
+      document.querySelectorAll('.tool-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setTool(btn.dataset.tool));
+      });
+
+      document.getElementById('color-picker').addEventListener('input', (e) => {
+        state.color = e.target.value;
+        const page = getCurrentPage();
+        page.strokes.filter((s) => s.selected).forEach((s) => (s.color = state.color));
+        page.objects.filter((o) => o.selected && o.type !== 'image').forEach((o) => (o.color = state.color));
+        renderAll();
+      });
+
+      document.getElementById('width-slider').addEventListener('input', (e) => {
+        state.strokeWidth = parseInt(e.target.value, 10) || 3;
+        document.getElementById('width-val').textContent = String(state.strokeWidth);
+      });
+
+      document.getElementById('font-family-select').addEventListener('change', (e) => {
+        state.fontFamily = e.target.value;
+        const page = getCurrentPage();
+        page.objects
+          .filter((o) => o.selected)
+          .forEach((o) => {
+            o.fontFamily = state.fontFamily;
+          });
+        renderAll();
+      });
+
+      document.getElementById('box-bg-color-input').addEventListener('input', (e) => {
+        state.boxBgColor = e.target.value;
+        const page = getCurrentPage();
+        page.objects
+          .filter((o) => o.selected && o.type !== 'image')
+          .forEach((o) => (o.bgColor = state.boxBgColor));
+        renderAll();
+      });
+
+      document.getElementById('box-bg-transparent-btn').addEventListener('click', () => {
+        state.boxBgColor = 'transparent';
+        const page = getCurrentPage();
+        page.objects
+          .filter((o) => o.selected && o.type === 'text')
+          .forEach((o) => (o.bgColor = 'transparent'));
+        renderAll();
+        showToast('Фон текстового окошка прозрачный');
+      });
+
+      function closeAllPanels() {
+        ['shapes-panel', 'table-panel', 'formula-panel', 'paper-panel'].forEach((id) => {
+          document.getElementById(id).classList.add('hidden');
+        });
+      }
+
+      document.querySelectorAll('[data-close-panel]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.getElementById(btn.dataset.closePanel).classList.add('hidden');
+        });
+      });
+
+      document.getElementById('toggle-shapes-btn').addEventListener('click', () => {
+        const el = document.getElementById('shapes-panel');
+        const wasHidden = el.classList.contains('hidden');
+        closeAllPanels();
+        if (wasHidden) el.classList.remove('hidden');
+      });
+
+      document.getElementById('toggle-table-btn').addEventListener('click', () => {
+        const el = document.getElementById('table-panel');
+        const wasHidden = el.classList.contains('hidden');
+        closeAllPanels();
+        if (wasHidden) el.classList.remove('hidden');
+      });
+
+      document.getElementById('toggle-formula-btn').addEventListener('click', () => {
+        const el = document.getElementById('formula-panel');
+        const wasHidden = el.classList.contains('hidden');
+        closeAllPanels();
+        if (wasHidden) el.classList.remove('hidden');
+      });
+
+      document.getElementById('toggle-paper-btn').addEventListener('click', () => {
+        const el = document.getElementById('paper-panel');
+        const wasHidden = el.classList.contains('hidden');
+        closeAllPanels();
+        if (wasHidden) el.classList.remove('hidden');
+      });
+
+      document.querySelectorAll('.shape-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.shapeType = btn.dataset.shape;
+          document.querySelectorAll('.shape-btn').forEach((b) => {
+            b.className = 'shape-btn px-2 py-1.5 rounded-xl bg-white/80 hover:bg-blue-50 border border-slate-200/80 text-slate-700 font-medium';
+          });
+          btn.className = 'shape-btn px-2 py-1.5 rounded-xl bg-blue-600 text-white font-medium';
+        });
+      });
+
+      document.getElementById('shape-size-slider').addEventListener('input', (e) => {
+        state.shapeSize = parseInt(e.target.value, 10) || 140;
+        document.getElementById('shape-size-val').textContent = String(state.shapeSize);
+        const sel = getCurrentPage().strokes.find((s) => s.kind === 'shape' && s.selected);
+        if (sel) {
+          sel.size = state.shapeSize;
+          renderCanvas();
+        }
+      });
+
+      document.getElementById('shape-height-slider').addEventListener('input', (e) => {
+        state.shapeHeight = parseInt(e.target.value, 10) || 120;
+        document.getElementById('shape-height-val').textContent = String(state.shapeHeight);
+        const sel = getCurrentPage().strokes.find((s) => s.kind === 'shape' && s.selected);
+        if (sel) {
+          sel.height = state.shapeHeight;
+          renderCanvas();
+        }
+      });
+
+      document.getElementById('insert-shape-btn').addEventListener('click', () => {
+        const page = getCurrentPage();
+        pushHistory(page);
+        clearSelections();
+        const center = screenToWorld(window.innerWidth * 0.5, window.innerHeight * 0.5);
+        const shape = {
+          id: 'shp_' + Date.now(),
+          kind: 'shape',
+          shapeType: state.shapeType,
+          x: Math.max(80, Math.min(SHEET_WIDTH - 80, Math.round(center.x))),
+          y: Math.max(80, Math.min(SHEET_HEIGHT - 80, Math.round(center.y))),
+          size: state.shapeSize,
+          height: state.shapeHeight,
+          color: state.color,
+          width: Math.max(2, state.strokeWidth),
+          selected: true
+        };
+        page.strokes.push(shape);
+        setTool('select');
+        closeAllPanels();
+        renderAll();
+        showToast('Фигура добавлена — тяните за маркер или ползунки');
+      });
+
+      document.getElementById('table-rows-slider').addEventListener('input', (e) => {
+        state.tableRows = parseInt(e.target.value, 10) || 3;
+        document.getElementById('table-rows-val').textContent = String(state.tableRows);
+      });
+
+      document.getElementById('table-cols-slider').addEventListener('input', (e) => {
+        state.tableCols = parseInt(e.target.value, 10) || 3;
+        document.getElementById('table-cols-val').textContent = String(state.tableCols);
+      });
+
+      document.getElementById('table-bg-picker').addEventListener('input', (e) => {
+        state.tableBgColor = e.target.value;
+        const page = getCurrentPage();
+        page.objects
+          .filter((o) => o.selected && o.type === 'table')
+          .forEach((o) => (o.bgColor = state.tableBgColor));
+        renderAll();
+      });
+
+      document.getElementById('table-font-select').addEventListener('change', (e) => {
+        state.tableFontFamily = e.target.value;
+        const page = getCurrentPage();
+        page.objects
+          .filter((o) => o.selected && o.type === 'table')
+          .forEach((o) => (o.fontFamily = state.tableFontFamily));
+        renderAll();
+      });
+
+      document.getElementById('insert-table-btn').addEventListener('click', () => {
+        const page = getCurrentPage();
+        pushHistory(page);
+        const rows = state.tableRows;
+        const cols = state.tableCols;
+        const cells = Array.from({ length: rows }, () => Array.from({ length: cols }, () => ''));
+        const w = Math.min(480, Math.max(140, cols * 84));
+        const h = Math.min(420, Math.max(80, rows * 40));
+        const centerWorld = screenToWorld(window.innerWidth * 0.5, window.innerHeight * 0.45);
+        const id = 'tbl_' + Date.now();
+        page.objects.push({
+          id,
+          type: 'table',
+          x: Math.max(24, Math.min(SHEET_WIDTH - w - 24, Math.round(centerWorld.x - w / 2))),
+          y: Math.max(24, Math.min(SHEET_HEIGHT - h - 24, Math.round(centerWorld.y - h / 2))),
+          width: w,
+          height: h,
+          rows,
+          cols,
+          cells,
+          bgColor: state.tableBgColor,
+          color: state.color,
+          fontFamily: state.tableFontFamily,
+          fontSize: 16
+        });
+        setTool('select');
+        selectObject(id);
+        closeAllPanels();
+        renderAll();
+        showToast('Таблица добавлена');
+      });
+
+      document.getElementById('add-text-btn').addEventListener('click', () => {
+        const page = getCurrentPage();
+        pushHistory(page);
+        const centerWorld = screenToWorld(window.innerWidth * 0.48, window.innerHeight * 0.42);
+        const id = 'txt_' + Date.now();
+        page.objects.push({
+          id,
+          type: 'text',
+          x: Math.max(24, Math.min(SHEET_WIDTH - 240, Math.round(centerWorld.x - 105))),
+          y: Math.max(24, Math.min(SHEET_HEIGHT - 110, Math.round(centerWorld.y - 42))),
+          width: 216,
+          height: 86,
+          text: '',
+          bgColor: state.boxBgColor,
+          color: state.color,
+          fontFamily: state.fontFamily,
+          fontSize: 20
+        });
+        setTool('select');
+        selectObject(id);
+        setTimeout(() => {
+          const el = objectsLayer.querySelector(`[data-obj-id="${id}"] textarea`);
+          if (el) el.focus();
+        }, 0);
+        showToast('Текстовое окошко добавлено — можно писать');
+      });
+
+      document.getElementById('add-sticky-btn').addEventListener('click', () => {
+        const page = getCurrentPage();
+        pushHistory(page);
+        const centerWorld = screenToWorld(window.innerWidth * 0.5, window.innerHeight * 0.45);
+        const id = 'stk_' + Date.now();
+        page.objects.push({
+          id,
+          type: 'sticky',
+          x: Math.max(24, Math.min(SHEET_WIDTH - 190, Math.round(centerWorld.x - 80))),
+          y: Math.max(24, Math.min(SHEET_HEIGHT - 190, Math.round(centerWorld.y - 80))),
+          width: 160,
+          height: 160,
+          text: '',
+          bgColor: '#fef08a',
+          color: '#1e293b',
+          fontFamily: state.fontFamily,
+          fontSize: 18
+        });
+        setTool('select');
+        selectObject(id);
+        setTimeout(() => {
+          const el = objectsLayer.querySelector(`[data-obj-id="${id}"] textarea`);
+          if (el) el.focus();
+        }, 0);
+        showToast('Стикер добавлен');
+      });
+
+      document.getElementById('photo-input').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const page = getCurrentPage();
+            pushHistory(page);
+            const maxW = 340;
+            const ratio = img.height / img.width || 1;
+            const w = Math.min(maxW, img.width);
+            const h = Math.round(w * ratio);
+            const centerWorld = screenToWorld(window.innerWidth * 0.5, window.innerHeight * 0.45);
+            const id = 'img_' + Date.now();
+            page.objects.push({
+              id,
+              type: 'image',
+              src: ev.target.result,
+              x: Math.max(20, Math.min(SHEET_WIDTH - w - 20, Math.round(centerWorld.x - w / 2))),
+              y: Math.max(20, Math.min(SHEET_HEIGHT - h - 20, Math.round(centerWorld.y - h / 2))),
+              width: w,
+              height: h
+            });
+            setTool('select');
+            selectObject(id);
+            showToast('Фото добавлено на лист');
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+        e.target.value = '';
+      });
+
+      const formulaInput = document.getElementById('formula-input');
+      const formulaPreview = document.getElementById('formula-preview');
+
+      document.getElementById('formula-font-select').addEventListener('change', (e) => {
+        state.formulaFontFamily = e.target.value;
+        formulaPreview.style.fontFamily = state.formulaFontFamily;
+        const page = getCurrentPage();
+        page.objects
+          .filter((o) => o.selected && o.type === 'formula')
+          .forEach((o) => (o.fontFamily = state.formulaFontFamily));
+        renderAll();
+      });
+
+      function formatFormulaDisplay(raw) {
+        return (raw || '')
+          .replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, '($1) / ($2)')
+          .replace(/\\sqrt\[([^\]]*)\]\{([^}]*)\}/g, '[$1]√($2)')
+          .replace(/\\sqrt\{([^}]*)\}/g, '√($1)')
+          .replace(/\\int_\{([^}]*)\}\^\{([^}]*)\}/g, '∫[$1..$2] ')
+          .replace(/\\sum_\{([^}]*)\}\^\{([^}]*)\}/g, 'Σ[$1..$2] ')
+          .replace(/\\lim_\{([^}]*)\}/g, 'lim[$1] ')
+          .replace(/\^\{([^}]*)\}/g, '^($1)')
+          .replace(/_\{([^}]*)\}/g, '_($1)')
+          .replace(/\\cdot/g, '·')
+          .replace(/\\to/g, '→')
+          .replace(/\\alpha/g, 'α')
+          .replace(/\\beta/g, 'β')
+          .replace(/\\gamma/g, 'γ')
+          .replace(/\\delta/g, 'δ')
+          .replace(/\\epsilon/g, 'ε')
+          .replace(/\\zeta/g, 'ζ')
+          .replace(/\\eta/g, 'η')
+          .replace(/\\theta/g, 'θ')
+          .replace(/\\lambda/g, 'λ')
+          .replace(/\\mu/g, 'μ')
+          .replace(/\\nu/g, 'ν')
+          .replace(/\\xi/g, 'ξ')
+          .replace(/\\pi/g, 'π')
+          .replace(/\\rho/g, 'ρ')
+          .replace(/\\sigma/g, 'σ')
+          .replace(/\\tau/g, 'τ')
+          .replace(/\\phi/g, 'φ')
+          .replace(/\\chi/g, 'χ')
+          .replace(/\\psi/g, 'ψ')
+          .replace(/\\omega/g, 'ω')
+          .replace(/\\Delta/g, 'Δ')
+          .replace(/\\Theta/g, 'Θ')
+          .replace(/\\Sigma/g, 'Σ')
+          .replace(/\\Omega/g, 'Ω')
+          .replace(/\\infty/g, '∞')
+          .replace(/\\,/g, ' ');
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      }
+
+      function formatFormulaHTML(raw) {
+        let html = escapeHtml(raw || '');
+        html = html
+          .replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, '<span style="display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.05;margin:0 3px;"><span style="border-bottom:1.5px solid currentColor;padding:0 3px;">$1</span><span style="padding:0 3px;">$2</span></span>')
+          .replace(/\\sqrt\[([^\]]*)\]\{([^}]*)\}/g, '<sup>$1</sup>√<span style="border-top:1.5px solid currentColor;padding:0 2px;">$2</span>')
+          .replace(/\\sqrt\{([^}]*)\}/g, '√<span style="border-top:1.5px solid currentColor;padding:0 2px;">$1</span>')
+          .replace(/\\int_\{([^}]*)\}\^\{([^}]*)\}/g, '∫<sub>$1</sub><sup>$2</sup> ')
+          .replace(/\\sum_\{([^}]*)\}\^\{([^}]*)\}/g, '∑<sub>$1</sub><sup>$2</sup> ')
+          .replace(/\\lim_\{([^}]*)\}/g, 'lim<sub>$1</sub> ')
+          .replace(/\^\{([^}]*)\}/g, '<sup>$1</sup>')
+          .replace(/\^([a-zA-Z0-9+-]+)/g, '<sup>$1</sup>')
+          .replace(/_\{([^}]*)\}/g, '<sub>$1</sub>')
+          .replace(/_([a-zA-Z0-9+-]+)/g, '<sub>$1</sub>')
+          .replace(/\\cdot/g, '·')
+          .replace(/\\to/g, '→')
+          .replace(/\\alpha/g, 'α')
+          .replace(/\\beta/g, 'β')
+          .replace(/\\gamma/g, 'γ')
+          .replace(/\\delta/g, 'δ')
+          .replace(/\\epsilon/g, 'ε')
+          .replace(/\\zeta/g, 'ζ')
+          .replace(/\\eta/g, 'η')
+          .replace(/\\theta/g, 'θ')
+          .replace(/\\lambda/g, 'λ')
+          .replace(/\\mu/g, 'μ')
+          .replace(/\\nu/g, 'ν')
+          .replace(/\\xi/g, 'ξ')
+          .replace(/\\pi/g, 'π')
+          .replace(/\\rho/g, 'ρ')
+          .replace(/\\sigma/g, 'σ')
+          .replace(/\\tau/g, 'τ')
+          .replace(/\\phi/g, 'φ')
+          .replace(/\\chi/g, 'χ')
+          .replace(/\\psi/g, 'ψ')
+          .replace(/\\omega/g, 'ω')
+          .replace(/\\Delta/g, 'Δ')
+          .replace(/\\Theta/g, 'Θ')
+          .replace(/\\Sigma/g, 'Σ')
+          .replace(/\\Omega/g, 'Ω')
+          .replace(/\\infty/g, '∞')
+          .replace(/\\,/g, ' ');
+        return html;
+      }
+
+      function renderFormulaPreview() {
+        const val = formulaInput.value.trim();
+        formulaPreview.style.fontFamily = state.formulaFontFamily;
+        if (val) {
+          formulaPreview.innerHTML = formatFormulaHTML(val);
+        } else {
+          formulaPreview.textContent = 'Предпросмотр формулы';
+        }
+      }
+
+      formulaInput.addEventListener('pointerdown', (e) => e.stopPropagation());
+      formulaInput.addEventListener('click', (e) => {
+        e.stopPropagation();
+        formulaInput.focus();
+      });
+      formulaInput.addEventListener('input', renderFormulaPreview);
+
+      document.querySelectorAll('.formula-snip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const start = formulaInput.selectionStart ?? formulaInput.value.length;
+          const end = formulaInput.selectionEnd ?? formulaInput.value.length;
+          const snip = btn.dataset.snippet;
+          formulaInput.value = formulaInput.value.slice(0, start) + snip + formulaInput.value.slice(end);
+          formulaInput.focus();
+          formulaInput.selectionStart = formulaInput.selectionEnd = start + snip.length;
+          renderFormulaPreview();
+        });
+      });
+
+      document.getElementById('insert-formula-btn').addEventListener('click', () => {
+        const raw = formulaInput.value.trim();
+        if (!raw) return showToast('Введите формулу');
+        const page = getCurrentPage();
+        pushHistory(page);
+        const centerWorld = screenToWorld(window.innerWidth * 0.5, window.innerHeight * 0.45);
+        const id = 'frm_' + Date.now();
+        page.objects.push({
+          id,
+          type: 'formula',
+          x: Math.max(24, Math.min(SHEET_WIDTH - 240, Math.round(centerWorld.x - 110))),
+          y: Math.max(24, Math.min(SHEET_HEIGHT - 80, Math.round(centerWorld.y - 35))),
+          width: 220,
+          height: 64,
+          raw,
+          text: formatFormulaDisplay(raw),
+          fontFamily: state.formulaFontFamily,
+          bgColor: state.boxBgColor === 'transparent' ? '#ffffff' : state.boxBgColor,
+          color: state.color
+        });
+        setTool('select');
+        selectObject(id);
+        closeAllPanels();
+        renderAll();
+        showToast('Формула добавлена');
+      });
+
+      document.querySelectorAll('.grid-type-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.gridType = btn.dataset.grid;
+          document.querySelectorAll('.grid-type-btn').forEach((b) => {
+            b.className = 'grid-type-btn py-1.5 rounded-xl bg-white/80 text-slate-700 font-medium';
+          });
+          btn.className = 'grid-type-btn py-1.5 rounded-xl bg-blue-600 text-white font-medium';
+          renderCanvas();
+        });
+      });
+
+      document.getElementById('sheet-bg-picker').addEventListener('input', (e) => {
+        state.bgColor = e.target.value;
+        renderCanvas();
+      });
+
+      document.getElementById('grid-color-picker').addEventListener('input', (e) => {
+        state.gridColor = e.target.value;
+        renderCanvas();
+      });
+
+      document.getElementById('grid-size-slider').addEventListener('input', (e) => {
+        state.gridSize = parseInt(e.target.value, 10) || 28;
+        document.getElementById('grid-size-val').textContent = String(state.gridSize);
+        renderCanvas();
+      });
+
+      document.getElementById('add-page-btn').addEventListener('click', () => {
+        state.pages.push(createPage());
+        state.currentPageIndex = state.pages.length - 1;
+        updatePageIndicator();
+        renderAll();
+        showToast(`Добавлен лист ${state.pages.length}`);
+      });
+
+      document.getElementById('prev-page-btn').addEventListener('click', () => {
+        if (state.currentPageIndex > 0) {
+          state.currentPageIndex -= 1;
+          updatePageIndicator();
+          renderAll();
+        }
+      });
+
+      document.getElementById('next-page-btn').addEventListener('click', () => {
+        if (state.currentPageIndex < state.pages.length - 1) {
+          state.currentPageIndex += 1;
+          updatePageIndicator();
+          renderAll();
+        }
+      });
+
+      document.getElementById('undo-btn').addEventListener('click', undo);
+
+      document.getElementById('delete-sel-btn').addEventListener('click', () => {
+        const page = getCurrentPage();
+        pushHistory(page);
+        page.strokes = page.strokes.filter((s) => !s.selected);
+        page.objects = page.objects.filter((o) => !o.selected);
+        renderAll();
+        showToast('Удалено');
+      });
+
+      document.getElementById('pdf-input').addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file || !window.pdfjsLib) return;
+        try {
+          showToast('Загрузка PDF...');
+          const buf = await file.arrayBuffer();
+          const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+          const importedPages = [];
+          for (let p = 1; p <= pdf.numPages; p++) {
+            const pagePdf = await pdf.getPage(p);
+            const viewport = pagePdf.getViewport({ scale: 1.5 });
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = viewport.width;
+            tempCanvas.height = viewport.height;
+            await pagePdf.render({ canvasContext: tempCanvas.getContext('2d'), viewport }).promise;
+            const newPage = createPage();
+            newPage.objects.push({
+              id: 'pdf_' + p + '_' + Date.now(),
+              type: 'image',
+              src: tempCanvas.toDataURL('image/jpeg', 0.85),
+              x: 0,
+              y: 0,
+              width: SHEET_WIDTH,
+              height: SHEET_HEIGHT
+            });
+            importedPages.push(newPage);
+          }
+          if (importedPages.length) {
+            state.pages = importedPages;
+            state.currentPageIndex = 0;
+            updatePageIndicator();
+            renderAll();
+            showToast(`Открыто страниц PDF: ${importedPages.length}`);
+          }
+        } catch (err) {
+          showToast('Не удалось открыть PDF');
+        }
+        e.target.value = '';
+      });
+
+      function fillRoundRect(ectx, x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        ectx.beginPath();
+        ectx.moveTo(x + radius, y);
+        ectx.lineTo(x + w - radius, y);
+        ectx.quadraticCurveTo(x + w, y, x + w, y + radius);
+        ectx.lineTo(x + w, y + h - radius);
+        ectx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+        ectx.lineTo(x + radius, y + h);
+        ectx.quadraticCurveTo(x, y + h, x, y + h - radius);
+        ectx.lineTo(x, y + radius);
+        ectx.quadraticCurveTo(x, y, x + radius, y);
+        ectx.closePath();
+        ectx.fill();
+      }
+
+      function drawFormulaOnContext(ectx, obj) {
+        const raw = String(obj.raw || obj.text || '');
+        const baseFontSize = obj.fontSize || 20;
+        const fontFam = obj.fontFamily || state.formulaFontFamily || 'serif';
+        ectx.save();
+        ectx.fillStyle = obj.color || '#0f172a';
+        ectx.strokeStyle = obj.color || '#0f172a';
+        ectx.textBaseline = 'middle';
+
+        const pretty = raw
+          .replace(/\\cdot/g, '·')
+          .replace(/\\to/g, '→')
+          .replace(/\\alpha/g, 'α')
+          .replace(/\\beta/g, 'β')
+          .replace(/\\gamma/g, 'γ')
+          .replace(/\\delta/g, 'δ')
+          .replace(/\\epsilon/g, 'ε')
+          .replace(/\\zeta/g, 'ζ')
+          .replace(/\\eta/g, 'η')
+          .replace(/\\theta/g, 'θ')
+          .replace(/\\lambda/g, 'λ')
+          .replace(/\\mu/g, 'μ')
+          .replace(/\\nu/g, 'ν')
+          .replace(/\\xi/g, 'ξ')
+          .replace(/\\pi/g, 'π')
+          .replace(/\\rho/g, 'ρ')
+          .replace(/\\sigma/g, 'σ')
+          .replace(/\\tau/g, 'τ')
+          .replace(/\\phi/g, 'φ')
+          .replace(/\\chi/g, 'χ')
+          .replace(/\\psi/g, 'ψ')
+          .replace(/\\omega/g, 'ω')
+          .replace(/\\Delta/g, 'Δ')
+          .replace(/\\Theta/g, 'Θ')
+          .replace(/\\Sigma/g, 'Σ')
+          .replace(/\\Omega/g, 'Ω')
+          .replace(/\\infty/g, '∞')
+          .replace(/\\,/g, ' ');
+
+        const tokenRegex = /(\\frac\{[^}]*\}\{[^}]*\}|\\sqrt\[[^\]]*\]\{[^}]*\}|\\sqrt\{[^}]*\}|\^\{[^}]*\}|\^[a-zA-Z0-9+-]+|_\{[^}]*\}|_[a-zA-Z0-9+-]+)/g;
+        const parts = pretty.split(tokenRegex).filter(Boolean);
+
+        function measurePart(part) {
+          ectx.font = `600 ${baseFontSize}px ${fontFam}`;
+          let m;
+          if ((m = part.match(/^\\frac\{([^}]*)\}\{([^}]*)\}$/))) {
+            ectx.font = `600 ${Math.round(baseFontSize * 0.82)}px ${fontFam}`;
+            const w1 = ectx.measureText(m[1]).width;
+            const w2 = ectx.measureText(m[2]).width;
+            return Math.max(w1, w2) + 12;
+          }
+          if ((m = part.match(/^\\sqrt\[([^\]]*)\]\{([^}]*)\}$/))) {
+            ectx.font = `600 ${Math.round(baseFontSize * 0.65)}px ${fontFam}`;
+            const wn = ectx.measureText(m[1]).width;
+            ectx.font = `600 ${baseFontSize}px ${fontFam}`;
+            const wx = ectx.measureText(m[2]).width;
+            return wn + 14 + wx + 6;
+          }
+          if ((m = part.match(/^\\sqrt\{([^}]*)\}$/))) {
+            return 14 + ectx.measureText(m[1]).width + 6;
+          }
+          if ((m = part.match(/^\^\{([^}]*)\}$/)) || (m = part.match(/^\^([a-zA-Z0-9+-]+)$/))) {
+            ectx.font = `600 ${Math.round(baseFontSize * 0.7)}px ${fontFam}`;
+            return ectx.measureText(m[1]).width + 2;
+          }
+          if ((m = part.match(/^_\{([^}]*)\}$/)) || (m = part.match(/^_([a-zA-Z0-9+-]+)$/))) {
+            ectx.font = `600 ${Math.round(baseFontSize * 0.7)}px ${fontFam}`;
+            return ectx.measureText(m[1]).width + 2;
+          }
+          return ectx.measureText(part).width;
+        }
+
+        const totalW = parts.reduce((acc, p) => acc + measurePart(p), 0);
+        let curX = obj.x + Math.max(10, (obj.width - totalW) / 2);
+        const midY = obj.y + obj.height / 2;
+
+        parts.forEach((part) => {
+          let m;
+          if ((m = part.match(/^\\frac\{([^}]*)\}\{([^}]*)\}$/))) {
+            const subSize = Math.round(baseFontSize * 0.82);
+            ectx.font = `600 ${subSize}px ${fontFam}`;
+            const w1 = ectx.measureText(m[1]).width;
+            const w2 = ectx.measureText(m[2]).width;
+            const boxW = Math.max(w1, w2) + 12;
+            ectx.fillText(m[1], curX + (boxW - w1) / 2, midY - subSize * 0.62);
+            ectx.lineWidth = 1.4;
+            ectx.beginPath();
+            ectx.moveTo(curX + 3, midY);
+            ectx.lineTo(curX + boxW - 3, midY);
+            ectx.stroke();
+            ectx.fillText(m[2], curX + (boxW - w2) / 2, midY + subSize * 0.68);
+            curX += boxW;
+          } else if ((m = part.match(/^\\sqrt\[([^\]]*)\]\{([^}]*)\}$/))) {
+            const degSize = Math.round(baseFontSize * 0.65);
+            ectx.font = `600 ${degSize}px ${fontFam}`;
+            const wn = ectx.measureText(m[1]).width;
+            ectx.fillText(m[1], curX, midY - baseFontSize * 0.35);
+            curX += wn + 1;
+            ectx.font = `600 ${baseFontSize}px ${fontFam}`;
+            const wx = ectx.measureText(m[2]).width;
+            ectx.lineWidth = 1.5;
+            ectx.beginPath();
+            ectx.moveTo(curX, midY + 1);
+            ectx.lineTo(curX + 4, midY + baseFontSize * 0.42);
+            ectx.lineTo(curX + 10, midY - baseFontSize * 0.48);
+            ectx.lineTo(curX + 12 + wx + 3, midY - baseFontSize * 0.48);
+            ectx.stroke();
+            ectx.fillText(m[2], curX + 12, midY + 1);
+            curX += 13 + wx + 5;
+          } else if ((m = part.match(/^\\sqrt\{([^}]*)\}$/))) {
+            ectx.font = `600 ${baseFontSize}px ${fontFam}`;
+            const wx = ectx.measureText(m[1]).width;
+            ectx.lineWidth = 1.5;
+            ectx.beginPath();
+            ectx.moveTo(curX, midY + 1);
+            ectx.lineTo(curX + 4, midY + baseFontSize * 0.42);
+            ectx.lineTo(curX + 10, midY - baseFontSize * 0.48);
+            ectx.lineTo(curX + 12 + wx + 3, midY - baseFontSize * 0.48);
+            ectx.stroke();
+            ectx.fillText(m[1], curX + 12, midY + 1);
+            curX += 13 + wx + 5;
+          } else if ((m = part.match(/^\^\{([^}]*)\}$/)) || (m = part.match(/^\^([a-zA-Z0-9+-]+)$/))) {
+            const supSize = Math.round(baseFontSize * 0.7);
+            ectx.font = `600 ${supSize}px ${fontFam}`;
+            ectx.fillText(m[1], curX, midY - baseFontSize * 0.36);
+            curX += ectx.measureText(m[1]).width + 2;
+          } else if ((m = part.match(/^_\{([^}]*)\}$/)) || (m = part.match(/^_([a-zA-Z0-9+-]+)$/))) {
+            const subSize = Math.round(baseFontSize * 0.7);
+            ectx.font = `600 ${subSize}px ${fontFam}`;
+            ectx.fillText(m[1], curX, midY + baseFontSize * 0.34);
+            curX += ectx.measureText(m[1]).width + 2;
+          } else {
+            ectx.font = `600 ${baseFontSize}px ${fontFam}`;
+            ectx.fillText(part, curX, midY);
+            curX += ectx.measureText(part).width;
+          }
+        });
+
+        ectx.restore();
+      }
+
+      document.getElementById('export-pdf-btn').addEventListener('click', () => {
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          return showToast('Библиотека PDF недоступна');
+        }
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({
+          orientation: 'portrait',
+          unit: 'px',
+          format: [SHEET_WIDTH, SHEET_HEIGHT],
+          compress: true
+        });
+        const savedIdx = state.currentPageIndex;
+        const exportScale = 3;
+
+        for (let i = 0; i < state.pages.length; i++) {
+          if (i > 0) doc.addPage([SHEET_WIDTH, SHEET_HEIGHT], 'portrait');
+          state.currentPageIndex = i;
+          const exportCanvas = document.createElement('canvas');
+          exportCanvas.width = SHEET_WIDTH * exportScale;
+          exportCanvas.height = SHEET_HEIGHT * exportScale;
+          const ectx = exportCanvas.getContext('2d');
+          ectx.imageSmoothingEnabled = true;
+          ectx.imageSmoothingQuality = 'high';
+          ectx.scale(exportScale, exportScale);
+
+          ectx.fillStyle = state.bgColor;
+          ectx.fillRect(0, 0, SHEET_WIDTH, SHEET_HEIGHT);
+          drawGridOnContext(ectx);
+
+          const page = getCurrentPage();
+          page.objects.forEach((obj) => {
+            if (obj.type === 'image' && obj._img) {
+              ectx.drawImage(obj._img, obj.x, obj.y, obj.width, obj.height);
+            } else if (obj.type === 'table') {
+              ectx.fillStyle = obj.bgColor || '#ffffff';
+              fillRoundRect(ectx, obj.x, obj.y, obj.width, obj.height, 14);
+              ectx.strokeStyle = obj.color || '#0f172a';
+              ectx.lineWidth = 1;
+              const cw = obj.width / obj.cols;
+              const rh = obj.height / obj.rows;
+              ectx.font = `${obj.fontSize || 16}px ${obj.fontFamily || 'Inter, sans-serif'}`;
+              ectx.fillStyle = obj.color || '#0f172a';
+              for (let r = 0; r < obj.rows; r++) {
+                for (let c = 0; c < obj.cols; c++) {
+                  const cx = obj.x + c * cw;
+                  const cy = obj.y + r * rh;
+                  ectx.strokeRect(cx, cy, cw, rh);
+                  const val = (obj.cells && obj.cells[r] && obj.cells[r][c]) || '';
+                  if (val) ectx.fillText(val, cx + 6, cy + rh / 2 + 5);
+                }
+              }
+            } else if (obj.type === 'formula') {
+              if (obj.bgColor && obj.bgColor !== 'transparent') {
+                ectx.fillStyle = obj.bgColor;
+                fillRoundRect(ectx, obj.x, obj.y, obj.width, obj.height, 16);
+              }
+              drawFormulaOnContext(ectx, obj);
+            } else if (obj.type === 'text' || obj.type === 'sticky') {
+              if (obj.bgColor && obj.bgColor !== 'transparent') {
+                ectx.fillStyle = obj.bgColor;
+                fillRoundRect(ectx, obj.x, obj.y, obj.width, obj.height, 16);
+              }
+              ectx.fillStyle = obj.color || '#0f172a';
+              ectx.font = `${obj.fontSize || 18}px ${obj.fontFamily || 'Inter, sans-serif'}`;
+              const lines = String(obj.text || '').split('\n');
+              lines.forEach((line, idx) => {
+                ectx.fillText(line, obj.x + 10, obj.y + 26 + idx * ((obj.fontSize || 18) + 4));
+              });
+            }
+          });
+
+          page.strokes.forEach((st) => drawStrokeOnContext(ectx, st));
+          doc.addImage(exportCanvas.toDataURL('image/png'), 'PNG', 0, 0, SHEET_WIDTH, SHEET_HEIGHT, undefined, 'FAST');
+        }
+
+        state.currentPageIndex = savedIdx;
+        doc.save('glassnote_sheet.pdf');
+        renderAll();
+        showToast('PDF в высоком качестве скачан');
+      });
+
+      function drawGridOnContext(targetCtx) {
+        if (state.gridType === 'none' || state.gridSize < 4) return;
+        const step = state.gridSize;
+        targetCtx.save();
+        targetCtx.strokeStyle = state.gridColor;
+        targetCtx.fillStyle = state.gridColor;
+        targetCtx.globalAlpha = 0.35;
+        targetCtx.lineWidth = 1;
+
+        if (state.gridType === 'grid') {
+          targetCtx.beginPath();
+          for (let x = 0; x <= SHEET_WIDTH; x += step) {
+            targetCtx.moveTo(x, 0);
+            targetCtx.lineTo(x, SHEET_HEIGHT);
+          }
+          for (let y = 0; y <= SHEET_HEIGHT; y += step) {
+            targetCtx.moveTo(0, y);
+            targetCtx.lineTo(SHEET_WIDTH, y);
+          }
+          targetCtx.stroke();
+        } else if (state.gridType === 'lines') {
+          targetCtx.beginPath();
+          for (let y = 0; y <= SHEET_HEIGHT; y += step) {
+            targetCtx.moveTo(0, y);
+            targetCtx.lineTo(SHEET_WIDTH, y);
+          }
+          targetCtx.stroke();
+        } else if (state.gridType === 'dots') {
+          for (let x = step; x < SHEET_WIDTH; x += step) {
+            for (let y = step; y < SHEET_HEIGHT; y += step) {
+              targetCtx.beginPath();
+              targetCtx.arc(x, y, 1.5, 0, Math.PI * 2);
+              targetCtx.fill();
+            }
+          }
+        }
+        targetCtx.restore();
+      }
+
+      function drawArrowLine(targetCtx, x1, y1, x2, y2, doubleHead) {
+        targetCtx.beginPath();
+        targetCtx.moveTo(x1, y1);
+        targetCtx.lineTo(x2, y2);
+        targetCtx.stroke();
+
+        const angle = Math.atan2(y2 - y1, x2 - x1);
+        const headLen = 12;
+        targetCtx.beginPath();
+        targetCtx.moveTo(x2, y2);
+        targetCtx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+        targetCtx.moveTo(x2, y2);
+        targetCtx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+        targetCtx.stroke();
+
+        if (doubleHead) {
+          targetCtx.beginPath();
+          targetCtx.moveTo(x1, y1);
+          targetCtx.lineTo(x1 + headLen * Math.cos(angle - Math.PI / 6), y1 + headLen * Math.sin(angle - Math.PI / 6));
+          targetCtx.moveTo(x1, y1);
+          targetCtx.lineTo(x1 + headLen * Math.cos(angle + Math.PI / 6), y1 + headLen * Math.sin(angle + Math.PI / 6));
+          targetCtx.stroke();
+        }
+      }
+
+      function drawStrokeOnContext(targetCtx, s) {
+        targetCtx.save();
+        targetCtx.strokeStyle = s.color || '#1e293b';
+        targetCtx.fillStyle = s.color || '#1e293b';
+        targetCtx.lineCap = 'round';
+        targetCtx.lineJoin = 'round';
+
+        if (s.kind === 'freehand') {
+          if (!s.points || s.points.length < 2) {
+            targetCtx.restore();
+            return;
+          }
+          targetCtx.globalAlpha = s.isMarker ? 0.35 : 1;
+          targetCtx.lineWidth = s.isMarker ? s.width * 4.5 : s.width;
+          if (s.isLasso) {
+            targetCtx.setLineDash([6, 4]);
+            targetCtx.lineWidth = 2;
+            targetCtx.strokeStyle = '#2563eb';
+          }
+          targetCtx.beginPath();
+          targetCtx.moveTo(s.points[0].x, s.points[0].y);
+          if (s.points.length === 2) {
+            targetCtx.lineTo(s.points[1].x, s.points[1].y);
+          } else {
+            for (let i = 1; i < s.points.length - 1; i++) {
+              const midX = (s.points[i].x + s.points[i + 1].x) / 2;
+              const midY = (s.points[i].y + s.points[i + 1].y) / 2;
+              targetCtx.quadraticCurveTo(s.points[i].x, s.points[i].y, midX, midY);
+            }
+            const last = s.points[s.points.length - 1];
+            targetCtx.lineTo(last.x, last.y);
+          }
+          targetCtx.stroke();
+          targetCtx.setLineDash([]);
+
+          if (s.selected && !s.isLasso) {
+            targetCtx.save();
+            targetCtx.globalAlpha = 0.28;
+            targetCtx.strokeStyle = '#2563eb';
+            targetCtx.lineWidth = (s.isMarker ? s.width * 4.5 : s.width) + 6;
+            targetCtx.stroke();
+            targetCtx.restore();
+          }
+        } else if (s.kind === 'shape') {
+          const hw = (s.size || 140) / 2;
+          const hh = (s.height || 120) / 2;
+          const cx = s.x;
+          const cy = s.y;
+          targetCtx.lineWidth = s.width || 2.5;
+
+          switch (s.shapeType) {
+            case 'line':
+              targetCtx.beginPath();
+              targetCtx.moveTo(cx - hw, cy);
+              targetCtx.lineTo(cx + hw, cy);
+              targetCtx.stroke();
+              break;
+            case 'dashed':
+              targetCtx.setLineDash([7, 5]);
+              targetCtx.beginPath();
+              targetCtx.moveTo(cx - hw, cy);
+              targetCtx.lineTo(cx + hw, cy);
+              targetCtx.stroke();
+              targetCtx.setLineDash([]);
+              break;
+            case 'arrow':
+              drawArrowLine(targetCtx, cx - hw, cy, cx + hw, cy, false);
+              break;
+            case 'darrow':
+              drawArrowLine(targetCtx, cx - hw, cy, cx + hw, cy, true);
+              break;
+            case 'triangle':
+              targetCtx.beginPath();
+              targetCtx.moveTo(cx, cy - hh);
+              targetCtx.lineTo(cx + hw, cy + hh);
+              targetCtx.lineTo(cx - hw, cy + hh);
+              targetCtx.closePath();
+              targetCtx.stroke();
+              break;
+            case 'right_tri':
+              targetCtx.beginPath();
+              targetCtx.moveTo(cx - hw, cy - hh);
+              targetCtx.lineTo(cx - hw, cy + hh);
+              targetCtx.lineTo(cx + hw, cy + hh);
+              targetCtx.closePath();
+              targetCtx.stroke();
+              break;
+            case 'rect':
+              targetCtx.strokeRect(cx - hw, cy - hh, hw * 2, hh * 2);
+              break;
+            case 'parallelogram': {
+              const shift = Math.min(hw * 0.45, 28);
+              targetCtx.beginPath();
+              targetCtx.moveTo(cx - hw + shift, cy - hh);
+              targetCtx.lineTo(cx + hw + shift, cy - hh);
+              targetCtx.lineTo(cx + hw - shift, cy + hh);
+              targetCtx.lineTo(cx - hw - shift, cy + hh);
+              targetCtx.closePath();
+              targetCtx.stroke();
+              break;
+            }
+            case 'trapezoid': {
+              const inset = hw * 0.35;
+              targetCtx.beginPath();
+              targetCtx.moveTo(cx - hw + inset, cy - hh);
+              targetCtx.lineTo(cx + hw - inset, cy - hh);
+              targetCtx.lineTo(cx + hw, cy + hh);
+              targetCtx.lineTo(cx - hw, cy + hh);
+              targetCtx.closePath();
+              targetCtx.stroke();
+              break;
+            }
+            case 'circle':
+              targetCtx.beginPath();
+              targetCtx.ellipse(cx, cy, hw, hh, 0, 0, Math.PI * 2);
+              targetCtx.stroke();
+              break;
+            case 'cone': {
+              const ry = Math.max(8, Math.min(22, hh * 0.25));
+              targetCtx.beginPath();
+              targetCtx.moveTo(cx, cy - hh);
+              targetCtx.lineTo(cx - hw, cy + hh - ry);
+              targetCtx.moveTo(cx, cy - hh);
+              targetCtx.lineTo(cx + hw, cy + hh - ry);
+              targetCtx.stroke();
+              targetCtx.beginPath();
+              targetCtx.ellipse(cx, cy + hh - ry, hw, ry, 0, 0, Math.PI);
+              targetCtx.stroke();
+              targetCtx.setLineDash([4, 4]);
+              targetCtx.beginPath();
+              targetCtx.ellipse(cx, cy + hh - ry, hw, ry, 0, Math.PI, Math.PI * 2);
+              targetCtx.stroke();
+              targetCtx.setLineDash([]);
+              break;
+            }
+            case 'frustum': {
+              const topW = hw * 0.55;
+              const ryTop = Math.max(6, Math.min(16, hh * 0.18));
+              const ryBot = Math.max(8, Math.min(22, hh * 0.24));
+              targetCtx.beginPath();
+              targetCtx.ellipse(cx, cy - hh + ryTop, topW, ryTop, 0, 0, Math.PI * 2);
+              targetCtx.stroke();
+              targetCtx.beginPath();
+              targetCtx.moveTo(cx - topW, cy - hh + ryTop);
+              targetCtx.lineTo(cx - hw, cy + hh - ryBot);
+              targetCtx.moveTo(cx + topW, cy - hh + ryTop);
+              targetCtx.lineTo(cx + hw, cy + hh - ryBot);
+              targetCtx.stroke();
+              targetCtx.beginPath();
+              targetCtx.ellipse(cx, cy + hh - ryBot, hw, ryBot, 0, 0, Math.PI);
+              targetCtx.stroke();
+              targetCtx.setLineDash([4, 4]);
+              targetCtx.beginPath();
+              targetCtx.ellipse(cx, cy + hh - ryBot, hw, ryBot, 0, Math.PI, Math.PI * 2);
+              targetCtx.stroke();
+              targetCtx.setLineDash([]);
+              break;
+            }
+            case 'cylinder': {
+              const ry = Math.max(8, Math.min(20, hh * 0.22));
+              targetCtx.beginPath();
+              targetCtx.ellipse(cx, cy - hh + ry, hw, ry, 0, 0, Math.PI * 2);
+              targetCtx.stroke();
+              targetCtx.beginPath();
+              targetCtx.moveTo(cx - hw, cy - hh + ry);
+              targetCtx.lineTo(cx - hw, cy + hh - ry);
+              targetCtx.moveTo(cx + hw, cy - hh + ry);
+              targetCtx.lineTo(cx + hw, cy + hh - ry);
+              targetCtx.stroke();
+              targetCtx.beginPath();
+              targetCtx.ellipse(cx, cy + hh - ry, hw, ry, 0, 0, Math.PI);
+              targetCtx.stroke();
+              targetCtx.setLineDash([4, 4]);
+              targetCtx.beginPath();
+              targetCtx.ellipse(cx, cy + hh - ry, hw, ry, 0, Math.PI, Math.PI * 2);
+              targetCtx.stroke();
+              targetCtx.setLineDash([]);
+              break;
+            }
+            case 'prism': {
+              const dx = Math.min(hw * 0.35, 26);
+              const dy = Math.min(hh * 0.25, 22);
+              targetCtx.strokeRect(cx - hw, cy - hh + dy, hw * 2 - dx, hh * 2 - dy);
+              targetCtx.strokeRect(cx - hw + dx, cy - hh, hw * 2 - dx, hh * 2 - dy);
+              targetCtx.beginPath();
+              targetCtx.moveTo(cx - hw, cy - hh + dy);
+              targetCtx.lineTo(cx - hw + dx, cy - hh);
+              targetCtx.moveTo(cx + hw - dx, cy - hh + dy);
+              targetCtx.moveTo(cx + hw, cy - hh);
+              targetCtx.moveTo(cx - hw, cy + hh);
+              targetCtx.lineTo(cx - hw + dx, cy + hh - dy);
+              targetCtx.moveTo(cx + hw - dx, cy + hh);
+              targetCtx.lineTo(cx + hw, cy + hh - dy);
+              targetCtx.stroke();
+              break;
+            }
+            case 'pyramid': {
+              const apexX = cx + hw * 0.15;
+              const apexY = cy - hh;
+              targetCtx.beginPath();
+              targetCtx.moveTo(apexX, apexY);
+              targetCtx.lineTo(cx - hw, cy + hh);
+              targetCtx.lineTo(cx + hw, cy + hh);
+              targetCtx.closePath();
+              targetCtx.stroke();
+              break;
+            }
+            default:
+              targetCtx.strokeRect(cx - hw, cy - hh, hw * 2, hh * 2);
+          }
+
+          if (s.selected) {
+            targetCtx.save();
+            targetCtx.strokeStyle = '#2563eb';
+            targetCtx.lineWidth = 1.5;
+            targetCtx.setLineDash([4, 3]);
+            targetCtx.strokeRect(cx - hw - 4, cy - hh - 4, hw * 2 + 8, hh * 2 + 8);
+            targetCtx.setLineDash([]);
+            targetCtx.fillStyle = '#2563eb';
+            targetCtx.beginPath();
+            targetCtx.arc(cx + hw, cy + hh, 6, 0, Math.PI * 2);
+            targetCtx.fill();
+            targetCtx.restore();
+          }
+        }
+        targetCtx.restore();
+      }
+
+      function renderCanvas() {
+        const rect = canvas.getBoundingClientRect();
+        const viewW = Math.max(1, rect.width);
+        const viewH = Math.max(1, rect.height);
+        const dpr = window.devicePixelRatio || 1;
+        if (canvas.width !== Math.round(viewW * dpr) || canvas.height !== Math.round(viewH * dpr)) {
+          canvas.width = Math.round(viewW * dpr);
+          canvas.height = Math.round(viewH * dpr);
+        }
+
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, viewW, viewH);
+
+        ctx.fillStyle = '#dfe6f2';
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        ctx.save();
+        ctx.translate(state.cameraX, state.cameraY);
+        ctx.scale(state.zoom, state.zoom);
+
+        ctx.shadowColor = 'rgba(15, 23, 42, 0.18)';
+        ctx.shadowBlur = 24;
+        ctx.shadowOffsetY = 8;
+        ctx.fillStyle = state.bgColor;
+        ctx.fillRect(0, 0, SHEET_WIDTH, SHEET_HEIGHT);
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(state.cameraX, state.cameraY);
+        ctx.scale(state.zoom, state.zoom);
+        ctx.beginPath();
+        ctx.rect(0, 0, SHEET_WIDTH, SHEET_HEIGHT);
+        ctx.clip();
+
+        ctx.fillStyle = state.bgColor;
+        ctx.fillRect(0, 0, SHEET_WIDTH, SHEET_HEIGHT);
+        drawGridOnContext(ctx);
+
+        const page = getCurrentPage();
+        page.strokes.forEach((st) => drawStrokeOnContext(ctx, st));
+        ctx.restore();
+        ctx.restore();
+      }
+
+      function renderObjects() {
+        objectsLayer.innerHTML = '';
+        const page = getCurrentPage();
+
+        page.objects.forEach((obj) => {
+          const box = document.createElement('div');
+          box.className = 'board-object';
+          box.dataset.objId = obj.id;
+
+          const left = state.cameraX + obj.x * state.zoom;
+          const top = state.cameraY + obj.y * state.zoom;
+          const width = Math.max(48, obj.width * state.zoom);
+          const height = Math.max(32, obj.height * state.zoom);
+
+          box.style.left = left + 'px';
+          box.style.top = top + 'px';
+          box.style.width = width + 'px';
+          box.style.height = height + 'px';
+          box.style.borderRadius = '16px';
+
+          if (obj.type === 'sticky') {
+            box.style.background = obj.bgColor || '#fef08a';
+            box.style.border = obj.selected
+              ? '2px solid #2563eb'
+              : '1.5px solid rgba(202, 138, 4, 0.35)';
+            box.style.boxShadow = obj.selected
+              ? '0 0 0 2px rgba(37,99,235,0.2), 0 10px 20px rgba(15,23,42,0.16)'
+              : '0 6px 14px rgba(15,23,42,0.12)';
+          } else if (obj.type === 'text') {
+            box.style.background = obj.bgColor === 'transparent' ? 'transparent' : obj.bgColor || '#ffffff';
+            box.style.border = obj.selected
+              ? '2px solid #2563eb'
+              : obj.bgColor === 'transparent'
+              ? '1.5px dashed rgba(100,116,139,0.45)'
+              : '1.5px solid rgba(148,163,184,0.6)';
+            box.style.boxShadow =
+              obj.bgColor === 'transparent' ? 'none' : '0 4px 12px rgba(15,23,42,0.08)';
+          } else if (obj.type === 'table') {
+            box.style.background = obj.bgColor || '#ffffff';
+            box.style.overflow = 'visible';
+            box.style.border = obj.selected
+              ? '2px solid #2563eb'
+              : '1.5px solid rgba(148,163,184,0.65)';
+            box.style.boxShadow = obj.selected
+              ? '0 0 0 2px rgba(37,99,235,0.2), 0 8px 18px rgba(15,23,42,0.14)'
+              : '0 4px 12px rgba(15,23,42,0.08)';
+          } else if (obj.type === 'image') {
+            box.style.overflow = 'visible';
+            box.style.boxShadow = obj.selected
+              ? '0 0 0 2.5px #2563eb'
+              : '0 6px 14px rgba(15,23,42,0.12)';
+          } else if (obj.type === 'formula') {
+            box.style.background = obj.bgColor || '#ffffff';
+            box.style.border = obj.selected
+              ? '2px solid #2563eb'
+              : '1.5px solid rgba(148,163,184,0.6)';
+            box.style.boxShadow = '0 4px 12px rgba(15,23,42,0.08)';
+            box.style.display = 'flex';
+            box.style.alignItems = 'center';
+            box.style.justifyContent = 'center';
+            box.style.padding = '8px';
+          }
+
+          if (obj.type === 'text' || obj.type === 'sticky') {
+            const ta = document.createElement('textarea');
+            ta.className = 'board-editable p-2.5';
+            ta.value = obj.text || '';
+            ta.placeholder = obj.type === 'sticky' ? '' : 'Введите текст...';
+            ta.setAttribute('inputmode', 'text');
+            ta.style.fontFamily = obj.fontFamily || state.fontFamily;
+            ta.style.color = obj.color || '#0f172a';
+            ta.style.fontSize = Math.max(16, (obj.fontSize || 18) * state.zoom) + 'px';
+
+            ta.addEventListener('focus', () => {
+              if (!obj.selected) {
+                page.objects.forEach((o) => (o.selected = o.id === obj.id));
+                page.strokes.forEach((s) => (s.selected = false));
+                renderCanvas();
+                objectsLayer.querySelectorAll('.board-object').forEach((el) => {
+                  const isCur = el.dataset.objId === obj.id;
+                  if (obj.type === 'text') {
+                    el.style.border = isCur
+                      ? '2px solid #2563eb'
+                      : obj.bgColor === 'transparent'
+                      ? '1.5px dashed rgba(100,116,139,0.45)'
+                      : '1.5px solid rgba(148,163,184,0.6)';
+                  }
+                });
+              }
+            });
+
+            ta.addEventListener('input', (e) => {
+              obj.text = e.target.value;
+            });
+
+            box.appendChild(ta);
+          } else if (obj.type === 'table') {
+            const tbl = document.createElement('table');
+            tbl.className = 'board-table';
+            tbl.style.color = obj.color || '#0f172a';
+            tbl.style.fontFamily = obj.fontFamily || state.tableFontFamily;
+
+            for (let r = 0; r < obj.rows; r++) {
+              const tr = document.createElement('tr');
+              for (let c = 0; c < obj.cols; c++) {
+                const td = document.createElement('td');
+                const inp = document.createElement('input');
+                inp.type = 'text';
+                inp.setAttribute('inputmode', 'text');
+                inp.value = (obj.cells && obj.cells[r] && obj.cells[r][c]) || '';
+                inp.style.fontFamily = obj.fontFamily || state.tableFontFamily;
+                inp.style.color = obj.color || '#0f172a';
+                inp.style.fontSize = Math.max(16, (obj.fontSize || 16) * state.zoom) + 'px';
+
+                inp.addEventListener('focus', () => {
+                  if (!obj.selected) {
+                    page.objects.forEach((o) => (o.selected = o.id === obj.id));
+                    page.strokes.forEach((s) => (s.selected = false));
+                    renderCanvas();
+                  }
+                });
+
+                inp.addEventListener('input', (e) => {
+                  if (!obj.cells[r]) obj.cells[r] = [];
+                  obj.cells[r][c] = e.target.value;
+                });
+
+                td.appendChild(inp);
+                tr.appendChild(td);
+              }
+              tbl.appendChild(tr);
+            }
+            box.appendChild(tbl);
+          } else if (obj.type === 'image') {
+            const img = document.createElement('img');
+            img.src = obj.src;
+            img.alt = 'Фото';
+            img.draggable = false;
+            img.style.width = '100%';
+            img.style.height = '100%';
+            img.style.borderRadius = '16px';
+            img.style.objectFit = 'contain';
+            img.style.pointerEvents = 'none';
+            obj._img = img;
+            box.appendChild(img);
+          } else if (obj.type === 'formula') {
+            const span = document.createElement('span');
+            span.innerHTML = formatFormulaHTML(obj.raw || obj.text);
+            span.style.fontFamily = obj.fontFamily || state.formulaFontFamily;
+            span.style.color = obj.color || '#0f172a';
+            span.style.fontSize = Math.max(14, 20 * state.zoom) + 'px';
+            span.style.fontWeight = '600';
+            span.style.pointerEvents = 'none';
+            box.appendChild(span);
+          }
+
+          function startDragObject(e) {
+            e.stopPropagation();
+            if (!obj.selected) {
+              clearSelections();
+              obj.selected = true;
+              renderCanvas();
+            }
+            const pageNow = getCurrentPage();
+            pushHistory(pageNow);
+            const startWorld = screenToWorld(e.clientX, e.clientY);
+            const origX = obj.x;
+            const origY = obj.y;
+
+            function onMove(ev) {
+              const cur = screenToWorld(ev.clientX, ev.clientY);
+              obj.x = origX + (cur.x - startWorld.x);
+              obj.y = origY + (cur.y - startWorld.y);
+              box.style.left = (state.cameraX + obj.x * state.zoom) + 'px';
+              box.style.top = (state.cameraY + obj.y * state.zoom) + 'px';
+            }
+
+            function onUp() {
+              window.removeEventListener('pointermove', onMove);
+              window.removeEventListener('pointerup', onUp);
+              renderObjects();
+            }
+
+            window.addEventListener('pointermove', onMove);
+            window.addEventListener('pointerup', onUp);
+          }
+
+          const dragBar = document.createElement('div');
+          dragBar.className = 'drag-bar';
+          dragBar.title = 'Перетащить';
+          dragBar.addEventListener('pointerdown', startDragObject);
+          box.appendChild(dragBar);
+
+          box.addEventListener('pointerdown', (e) => {
+            if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
+            startDragObject(e);
+          });
+
+          const handle = document.createElement('div');
+          handle.className = 'resize-handle';
+          handle.addEventListener('pointerdown', (e) => {
+            e.stopPropagation();
+            const startWorld = screenToWorld(e.clientX, e.clientY);
+            const origW = obj.width;
+            const origH = obj.height;
+
+            function onMove(ev) {
+              const cur = screenToWorld(ev.clientX, ev.clientY);
+              obj.width = Math.max(60, origW + (cur.x - startWorld.x));
+              obj.height = Math.max(40, origH + (cur.y - startWorld.y));
+              box.style.width = Math.max(48, obj.width * state.zoom) + 'px';
+              box.style.height = Math.max(32, obj.height * state.zoom) + 'px';
+            }
+
+            function onUp() {
+              window.removeEventListener('pointermove', onMove);
+              window.removeEventListener('pointerup', onUp);
+              renderObjects();
+            }
+
+            window.addEventListener('pointermove', onMove);
+            window.addEventListener('pointerup', onUp);
+          });
+
+          box.appendChild(handle);
+          objectsLayer.appendChild(box);
+        });
+      }
+
+      function renderAll() {
+        renderCanvas();
+        renderObjects();
+      }
+
+      let activeStroke = null;
+      let isPanning = false;
+      let panStart = { x: 0, y: 0 };
+      let camStart = { x: 0, y: 0 };
+      let draggingShape = null;
+      let draggingGroup = null;
+      let resizingShape = null;
+
+      function isPointInPolygon(pt, polygon) {
+        let inside = false;
+        for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+          const xi = polygon[i].x, yi = polygon[i].y;
+          const xj = polygon[j].x, yj = polygon[j].y;
+          const intersect = ((yi > pt.y) !== (yj > pt.y)) &&
+            (pt.x < (xj - xi) * (pt.y - yi) / ((yj - yi) || 1e-7) + xi);
+          if (intersect) inside = !inside;
+        }
+        return inside;
+      }
+
+      function hitTestShapeHandle(worldPt, shape) {
+        const hw = (shape.size || 140) / 2;
+        const hh = (shape.height || 120) / 2;
+        const hx = shape.x + hw;
+        const hy = shape.y + hh;
+        return Math.hypot(worldPt.x - hx, worldPt.y - hy) <= 14 / state.zoom;
+      }
+
+      function hitTestShapeBody(worldPt, shape) {
+        const hw = (shape.size || 140) / 2 + 10;
+        const hh = (shape.height || 120) / 2 + 10;
+        return Math.abs(worldPt.x - shape.x) <= hw && Math.abs(worldPt.y - shape.y) <= hh;
+      }
+
+      function hitTestFreehandStroke(worldPt, stroke) {
+        if (!stroke.points || stroke.points.length === 0) return false;
+        const tol = Math.max(12, (stroke.width || 3) * 2) / state.zoom;
+        return stroke.points.some((pt) => Math.hypot(pt.x - worldPt.x, pt.y - worldPt.y) <= tol);
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        closeAllPanels();
+
+        const worldPt = screenToWorld(e.clientX, e.clientY);
+        const page = getCurrentPage();
+
+        if (state.tool === 'pan') {
+          isPanning = true;
+          panStart = { x: e.clientX, y: e.clientY };
+          camStart = { x: state.cameraX, y: state.cameraY };
+          canvas.style.cursor = 'grabbing';
+          return;
+        }
+
+        if (state.tool === 'select') {
+          const selectedShape = [...page.strokes].reverse().find((s) => s.kind === 'shape' && s.selected);
+          if (selectedShape && hitTestShapeHandle(worldPt, selectedShape)) {
+            pushHistory(page);
+            resizingShape = {
+              shape: selectedShape,
+              startWorld: worldPt,
+              origSize: selectedShape.size || 140,
+              origHeight: selectedShape.height || 120
+            };
+            return;
+          }
+
+          const selectedStrokes = page.strokes.filter((s) => s.selected);
+          const selectedObjects = page.objects.filter((o) => o.selected);
+          const totalSelected = selectedStrokes.length + selectedObjects.length;
+
+          const hitSelectedStroke = selectedStrokes.some((s) =>
+            s.kind === 'shape' ? hitTestShapeBody(worldPt, s) : hitTestFreehandStroke(worldPt, s)
+          );
+
+          if (totalSelected > 1 && hitSelectedStroke) {
+            pushHistory(page);
+            draggingGroup = {
+              startWorld: worldPt,
+              strokes: selectedStrokes.map((s) => ({
+                ref: s,
+                origX: s.x,
+                origY: s.y,
+                origPoints: s.points ? s.points.map((p) => ({ x: p.x, y: p.y })) : null
+              })),
+              objects: selectedObjects.map((o) => ({
+                ref: o,
+                origX: o.x,
+                origY: o.y
+              }))
+            };
+            return;
+          }
+
+          const hitShape = [...page.strokes].reverse().find((s) => s.kind === 'shape' && hitTestShapeBody(worldPt, s));
+          const hitFreehand = !hitShape
+            ? [...page.strokes].reverse().find((s) => s.kind === 'freehand' && hitTestFreehandStroke(worldPt, s))
+            : null;
+
+          clearSelections();
+          if (hitShape) {
+            hitShape.selected = true;
+            pushHistory(page);
+            draggingShape = {
+              shape: hitShape,
+              startWorld: worldPt,
+              origX: hitShape.x,
+              origY: hitShape.y
+            };
+          } else if (hitFreehand) {
+            hitFreehand.selected = true;
+            pushHistory(page);
+            draggingGroup = {
+              startWorld: worldPt,
+              strokes: [{
+                ref: hitFreehand,
+                origPoints: hitFreehand.points.map((p) => ({ x: p.x, y: p.y }))
+              }],
+              objects: []
+            };
+          }
+          renderAll();
+          return;
+        }
+
+        if (state.tool === 'eraser') {
+          pushHistory(page);
+          page.strokes = page.strokes.filter((s) => {
+            if (s.kind === 'shape') return !hitTestShapeBody(worldPt, s);
+            if (s.kind === 'freehand' && s.points) {
+              return !s.points.some((pt) => Math.hypot(pt.x - worldPt.x, pt.y - worldPt.y) < 18);
+            }
+            return true;
+          });
+          renderCanvas();
+          return;
+        }
+
+        if (state.tool === 'pen' || state.tool === 'marker' || state.tool === 'lasso' || state.tool === 'pointer') {
+          if (state.tool === 'pen' || state.tool === 'marker') pushHistory(page);
+          activeStroke = {
+            kind: 'freehand',
+            tool: state.tool,
+            isMarker: state.tool === 'marker',
+            isLasso: state.tool === 'lasso',
+            isPointer: state.tool === 'pointer',
+            color: state.tool === 'pointer' ? '#ef4444' : state.color,
+            width: state.strokeWidth,
+            points: [worldPt]
+          };
+          if (state.tool !== 'pointer') {
+            page.strokes.push(activeStroke);
+          }
+          renderCanvas();
+        }
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (isPanning) {
+          state.cameraX = camStart.x + (e.clientX - panStart.x);
+          state.cameraY = camStart.y + (e.clientY - panStart.y);
+          renderAll();
+          return;
+        }
+
+        if (resizingShape) {
+          const cur = screenToWorld(e.clientX, e.clientY);
+          const dx = (cur.x - resizingShape.startWorld.x) * 2;
+          const dy = (cur.y - resizingShape.startWorld.y) * 2;
+          resizingShape.shape.size = Math.max(30, Math.round(resizingShape.origSize + dx));
+          resizingShape.shape.height = Math.max(24, Math.round(resizingShape.origHeight + dy));
+          document.getElementById('shape-size-slider').value = String(resizingShape.shape.size);
+          document.getElementById('shape-size-val').textContent = String(resizingShape.shape.size);
+          document.getElementById('shape-height-slider').value = String(resizingShape.shape.height);
+          document.getElementById('shape-height-val').textContent = String(resizingShape.shape.height);
+          renderCanvas();
+          return;
+        }
+
+        if (draggingGroup) {
+          const cur = screenToWorld(e.clientX, e.clientY);
+          const dx = cur.x - draggingGroup.startWorld.x;
+          const dy = cur.y - draggingGroup.startWorld.y;
+          draggingGroup.strokes.forEach((item) => {
+            if (item.ref.kind === 'shape') {
+              item.ref.x = item.origX + dx;
+              item.ref.y = item.origY + dy;
+            } else if (item.origPoints) {
+              item.ref.points = item.origPoints.map((p) => ({ x: p.x + dx, y: p.y + dy }));
+            }
+          });
+          draggingGroup.objects.forEach((item) => {
+            item.ref.x = item.origX + dx;
+            item.ref.y = item.origY + dy;
+          });
+          renderAll();
+          return;
+        }
+
+        if (draggingShape) {
+          const cur = screenToWorld(e.clientX, e.clientY);
+          draggingShape.shape.x = draggingShape.origX + (cur.x - draggingShape.startWorld.x);
+          draggingShape.shape.y = draggingShape.origY + (cur.y - draggingShape.startWorld.y);
+          renderCanvas();
+          return;
+        }
+
+        if (activeStroke) {
+          const worldPt = screenToWorld(e.clientX, e.clientY);
+          const lastPt = activeStroke.points[activeStroke.points.length - 1];
+          if (!lastPt || Math.hypot(worldPt.x - lastPt.x, worldPt.y - lastPt.y) >= 1.2) {
+            activeStroke.points.push(worldPt);
+          }
+          renderCanvas();
+          if (activeStroke.isPointer) {
+            ctx.save();
+            const dpr = window.devicePixelRatio || 1;
+            ctx.scale(dpr, dpr);
+            const sx = state.cameraX + worldPt.x * state.zoom;
+            const sy = state.cameraY + worldPt.y * state.zoom;
+            ctx.fillStyle = 'rgba(239, 68, 68, 0.85)';
+            ctx.beginPath();
+            ctx.arc(sx, sy, 7, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+      });
+
+      window.addEventListener('pointerup', () => {
+        if (isPanning) {
+          isPanning = false;
+          canvas.style.cursor = state.tool === 'pan' ? 'grab' : 'default';
+        }
+        resizingShape = null;
+        draggingShape = null;
+        draggingGroup = null;
+
+        if (activeStroke && activeStroke.isLasso) {
+          const page = getCurrentPage();
+          const poly = activeStroke.points;
+          page.strokes = page.strokes.filter((s) => s !== activeStroke);
+          clearSelections();
+
+          if (poly.length >= 3) {
+            let count = 0;
+            page.strokes.forEach((s) => {
+              if (s.kind === 'shape') {
+                if (isPointInPolygon({ x: s.x, y: s.y }, poly)) {
+                  s.selected = true;
+                  count++;
+                }
+              } else if (s.kind === 'freehand' && s.points && s.points.length) {
+                const inside = s.points.some((p) => isPointInPolygon(p, poly));
+                if (inside) {
+                  s.selected = true;
+                  count++;
+                }
+              }
+            });
+
+            page.objects.forEach((o) => {
+              const center = { x: o.x + o.width / 2, y: o.y + o.height / 2 };
+              if (isPointInPolygon(center, poly)) {
+                o.selected = true;
+                count++;
+              }
+            });
+
+            if (count > 0) {
+              setTool('select');
+              showToast(`Выделено элементов: ${count}`);
+            } else {
+              showToast('Ничего не попало в контур лассо');
+            }
+          }
+          activeStroke = null;
+          renderAll();
+          return;
+        }
+
+        if (activeStroke && activeStroke.isPointer) {
+          renderCanvas();
+        }
+        activeStroke = null;
+      });
+
+      function setZoom(nextZoom) {
+        const clamped = Math.max(0.3, Math.min(2.5, Number(nextZoom.toFixed(2))));
+        const rect = canvas.getBoundingClientRect();
+        const cx = rect.width / 2;
+        const cy = rect.height / 2;
+        state.cameraX = cx - ((cx - state.cameraX) / state.zoom) * clamped;
+        state.cameraY = cy - ((cy - state.cameraY) / state.zoom) * clamped;
+        state.zoom = clamped;
+        document.getElementById('zoom-reset-btn').textContent = Math.round(state.zoom * 100) + '%';
+        renderAll();
+      }
+
+      function centerA4Sheet() {
+        const rect = canvas.getBoundingClientRect();
+        const isCompact = window.innerWidth <= 768;
+        const leftPad = isCompact ? 56 : 84;
+        const topPad = isCompact ? 104 : 124;
+        const rightPad = 24;
+        const bottomPad = 56;
+        const availW = Math.max(220, rect.width - leftPad - rightPad);
+        const availH = Math.max(200, rect.height - topPad - bottomPad);
+        const fitZoom = Math.min(1, availW / SHEET_WIDTH, availH / SHEET_HEIGHT);
+        state.zoom = Math.max(0.3, Number(fitZoom.toFixed(2)));
+        state.cameraX = Math.round(leftPad + (availW - SHEET_WIDTH * state.zoom) / 2);
+        state.cameraY = Math.round(topPad + (availH - SHEET_HEIGHT * state.zoom) / 2);
+        document.getElementById('zoom-reset-btn').textContent = Math.round(state.zoom * 100) + '%';
+      }
+
+      document.getElementById('zoom-in-btn').addEventListener('click', () => setZoom(state.zoom + 0.15));
+      document.getElementById('zoom-out-btn').addEventListener('click', () => setZoom(state.zoom - 0.15));
+      document.getElementById('zoom-reset-btn').addEventListener('click', () => {
+        centerA4Sheet();
+        renderAll();
+      });
+
+      canvas.addEventListener(
+        'wheel',
+        (e) => {
+          e.preventDefault();
+          setZoom(state.zoom + (e.deltaY < 0 ? 0.1 : -0.1));
+        },
+        { passive: false }
+      );
+
+      document.getElementById('glass-toggle-btn').addEventListener('click', () => {
+        state.liteMode = !state.liteMode;
+        document.body.classList.toggle('lite-mode', state.liteMode);
+        document.getElementById('glass-mode-text').textContent = state.liteMode ? 'Быстрый' : 'Стекло';
+        document.getElementById('board-status').textContent = state.liteMode
+          ? 'Лист А4 • Быстрый режим'
+          : 'Лист А4 • Жидкое стекло';
+        renderAll();
+        showToast(state.liteMode ? 'Включён быстрый режим' : 'Включён режим «Жидкое стекло»');
+      });
+
+      window.addEventListener('resize', () => {
+        renderCanvas();
+        const activeTag = document.activeElement && document.activeElement.tagName;
+        if (activeTag !== 'TEXTAREA' && activeTag !== 'INPUT') {
+          renderObjects();
+        }
+      });
+
+      window.addEventListener('load', () => {
+        centerA4Sheet();
+        updatePageIndicator();
+        renderFormulaPreview();
+        renderAll();
+      });
+    })();
+  </script>
+</body>
+</html>
