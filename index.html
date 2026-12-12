@@ -7,8 +7,6 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="GlassNote Math" />
-  <link id="pwa-manifest-link" rel="manifest" />
-  <link id="pwa-apple-icon" rel="apple-touch-icon" />
   <title>GlassNote Math — Лист А4</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -75,6 +73,9 @@
       width: 100%;
       height: 100%;
       touch-action: none;
+      position: relative;
+      z-index: 5;
+      background: transparent;
     }
 
     #objects-layer {
@@ -82,7 +83,70 @@
       inset: 0;
       pointer-events: none;
       overflow: hidden;
-      z-index: 10;
+      z-index: 12;
+      opacity: 1;
+      visibility: visible;
+    }
+
+    /* Когда выбран инструмент рисования, стирания, лассо или указки, объекты пропускают ввод, но остаются видимыми */
+    body.drawing-pass-through #board-canvas {
+      z-index: 5 !important;
+      pointer-events: auto !important;
+      background: transparent !important;
+    }
+
+    body.drawing-pass-through #objects-layer {
+      z-index: 12 !important;
+      opacity: 1 !important;
+      visibility: visible !important;
+      display: block !important;
+      pointer-events: none !important;
+    }
+
+    body.drawing-pass-through #objects-layer .board-object {
+      opacity: 1 !important;
+      visibility: visible !important;
+      display: block !important;
+      pointer-events: none !important;
+    }
+
+    body.drawing-pass-through #objects-layer,
+    body.drawing-pass-through #objects-layer * {
+      pointer-events: none !important;
+    }
+
+    #overlay-strokes-canvas {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      pointer-events: none !important;
+      z-index: 28 !important;
+    }
+
+    body.drawing-pass-through #objects-layer,
+    body.drawing-pass-through #objects-layer * {
+      pointer-events: none !important;
+    }
+
+    #active-ink-badge {
+      position: fixed;
+      top: 4.5rem;
+      right: 0.75rem;
+      z-index: 35;
+      pointer-events: none;
+      display: none;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.35rem 0.65rem;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #0f172a;
+    }
+
+    #active-ink-badge.visible {
+      display: inline-flex;
     }
 
     .board-object {
@@ -218,13 +282,6 @@
       box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
     }
 
-    .font-didact { font-family: 'Didact Gothic', sans-serif; }
-    .font-ambidexter { font-family: 'Ambidexter', cursive, sans-serif; }
-    .font-inter { font-family: 'Inter', sans-serif; }
-    .font-caveat { font-family: 'Caveat', cursive, sans-serif; }
-    .font-playfair { font-family: 'Playfair Display', serif; }
-    .font-mono-math { font-family: 'JetBrains Mono', monospace; }
-
     input[type="range"] {
       accent-color: #2563eb;
       cursor: pointer;
@@ -282,7 +339,7 @@
         </button>
       </div>
 
-      <!-- Действия с файлом, отменой и режимом стекла -->
+      <!-- Действия с файлом, слоями и режимом стекла -->
       <div class="flex items-center gap-1 shrink-0">
         <button id="undo-btn" type="button" title="Отменить" class="p-1 sm:p-1.5 rounded-lg bg-white/70 hover:bg-white text-slate-700 border border-white/70">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11" /></svg>
@@ -344,7 +401,7 @@
         <button id="add-text-btn" type="button" title="Добавить текстовое окошко" class="side-rail-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-white/80 shrink-0">
           <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 7 4 4 20 4 20 7" /><line x1="9" y1="20" x2="15" y2="20" /><line x1="12" y1="4" x2="12" y2="20" /></svg>
         </button>
-        <button id="toggle-shapes-btn" type="button" title="Фигуры, линии и стрелки" class="side-rail-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-white/80 shrink-0">
+        <button id="toggle-shapes-btn" type="button" title="Фигуры, линии и стереометрия" class="side-rail-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-white/80 shrink-0">
           <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 20h20L12 3z" /></svg>
         </button>
         <button id="toggle-table-btn" type="button" title="Добавить таблицу" class="side-rail-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-white/80 shrink-0">
@@ -366,7 +423,7 @@
       </div>
     </aside>
 
-    <!-- Верхний инспектор цвета, шрифта и цвета окошка -->
+    <!-- Верхний инспектор цвета, толщины, шрифта и цвета окошка -->
     <div id="top-inspector" class="top-inspector-bar fixed top-11 sm:top-12 left-12 sm:left-14 right-2 sm:right-auto z-20 px-2 py-1 rounded-xl liquid-glass flex flex-nowrap items-center gap-1.5 sm:gap-2.5 text-[10px] sm:text-[11px] overflow-x-auto">
       <div class="flex items-center gap-1 shrink-0">
         <input id="color-picker" type="color" value="#1e293b" title="Цвет" class="w-4 h-4 sm:w-5 sm:h-5 rounded cursor-pointer border-0 bg-transparent" />
@@ -399,10 +456,10 @@
       </div>
     </div>
 
-    <!-- Панель геометрических фигур, линий и стрелок -->
+    <!-- Панель геометрических фигур и стереометрии -->
     <div id="shapes-panel" class="floating-panel hidden fixed left-16 sm:left-20 top-28 sm:top-36 z-30 w-72 max-h-[68vh] overflow-y-auto p-3 sm:p-3.5 rounded-2xl liquid-glass-strong space-y-2.5 text-xs">
       <div class="flex items-center justify-between">
-        <span class="font-bold text-slate-800">Фигуры, линии и стрелки</span>
+        <span class="font-bold text-slate-800">Фигуры и стереометрия</span>
         <button type="button" data-close-panel="shapes-panel" class="text-slate-500 hover:text-slate-800 px-1.5">✕</button>
       </div>
       <div class="grid grid-cols-3 gap-1.5">
@@ -416,11 +473,18 @@
         <button type="button" data-shape="parallelogram" class="shape-btn px-2 py-1.5 rounded-xl bg-white/80 hover:bg-blue-50 border border-slate-200/80 text-slate-700 font-medium">Параллелограмм</button>
         <button type="button" data-shape="trapezoid" class="shape-btn px-2 py-1.5 rounded-xl bg-white/80 hover:bg-blue-50 border border-slate-200/80 text-slate-700 font-medium">Трапеция</button>
         <button type="button" data-shape="circle" class="shape-btn px-2 py-1.5 rounded-xl bg-white/80 hover:bg-blue-50 border border-slate-200/80 text-slate-700 font-medium">Окружность</button>
+        <button type="button" data-shape="sphere" class="shape-btn px-2 py-1.5 rounded-xl bg-white/80 hover:bg-blue-50 border border-slate-200/80 text-slate-700 font-medium">Шар</button>
         <button type="button" data-shape="cone" class="shape-btn px-2 py-1.5 rounded-xl bg-blue-600 text-white font-medium">Конус</button>
         <button type="button" data-shape="frustum" class="shape-btn px-2 py-1.5 rounded-xl bg-white/80 hover:bg-blue-50 border border-slate-200/80 text-slate-700 font-medium">Усеч. конус</button>
         <button type="button" data-shape="cylinder" class="shape-btn px-2 py-1.5 rounded-xl bg-white/80 hover:bg-blue-50 border border-slate-200/80 text-slate-700 font-medium">Цилиндр</button>
-        <button type="button" data-shape="prism" class="shape-btn px-2 py-1.5 rounded-xl bg-white/80 hover:bg-blue-50 border border-slate-200/80 text-slate-700 font-medium">Призма</button>
-        <button type="button" data-shape="pyramid" class="shape-btn px-2 py-1.5 rounded-xl bg-white/80 hover:bg-blue-50 border border-slate-200/80 text-slate-700 font-medium">Пирамида</button>
+        <button type="button" data-shape="prism3" class="shape-btn px-2 py-1.5 rounded-xl bg-white/80 hover:bg-blue-50 border border-slate-200/80 text-slate-700 font-medium">Призма 3-уг</button>
+        <button type="button" data-shape="prism4" class="shape-btn px-2 py-1.5 rounded-xl bg-white/80 hover:bg-blue-50 border border-slate-200/80 text-slate-700 font-medium">Призма 4-уг</button>
+        <button type="button" data-shape="prism5" class="shape-btn px-2 py-1.5 rounded-xl bg-white/80 hover:bg-blue-50 border border-slate-200/80 text-slate-700 font-medium">Призма 5-уг</button>
+        <button type="button" data-shape="prism6" class="shape-btn px-2 py-1.5 rounded-xl bg-white/80 hover:bg-blue-50 border border-slate-200/80 text-slate-700 font-medium">Призма 6-уг</button>
+        <button type="button" data-shape="pyramid3" class="shape-btn px-2 py-1.5 rounded-xl bg-white/80 hover:bg-blue-50 border border-slate-200/80 text-slate-700 font-medium">Пирамида 3</button>
+        <button type="button" data-shape="pyramid4" class="shape-btn px-2 py-1.5 rounded-xl bg-white/80 hover:bg-blue-50 border border-slate-200/80 text-slate-700 font-medium">Пирамида 4</button>
+        <button type="button" data-shape="pyramid5" class="shape-btn px-2 py-1.5 rounded-xl bg-white/80 hover:bg-blue-50 border border-slate-200/80 text-slate-700 font-medium">Пирамида 5</button>
+        <button type="button" data-shape="pyramid6" class="shape-btn px-2 py-1.5 rounded-xl bg-white/80 hover:bg-blue-50 border border-slate-200/80 text-slate-700 font-medium">Пирамида 6</button>
       </div>
 
       <div class="space-y-2 pt-1 border-t border-slate-200/70">
@@ -435,6 +499,18 @@
           <span id="shape-height-val" class="font-semibold">120</span>
         </div>
         <input id="shape-height-slider" type="range" min="30" max="340" value="120" class="w-full" />
+
+        <div class="flex items-center justify-between">
+          <span>Наклон (призмы/пирамиды):</span>
+          <span id="shape-tilt-val" class="font-semibold">0°</span>
+        </div>
+        <input id="shape-tilt-slider" type="range" min="-60" max="60" value="0" class="w-full" />
+
+        <div class="flex items-center justify-between">
+          <span>Вращение вокруг оси (стереометрия):</span>
+          <span id="shape-rot-val" class="font-semibold">0°</span>
+        </div>
+        <input id="shape-rot-slider" type="range" min="-180" max="180" value="0" class="w-full" />
       </div>
 
       <button id="insert-shape-btn" type="button" class="w-full py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold">Добавить фигуру на лист</button>
@@ -590,99 +666,16 @@
 
     <!-- Тост уведомлений -->
     <div id="toast-box" class="px-4 py-2 rounded-2xl liquid-glass-strong text-xs font-semibold text-slate-800"></div>
+
+    <!-- Индикатор активной ручки или маркера -->
+    <div id="active-ink-badge" class="liquid-glass-strong">
+      <span id="active-ink-dot" class="inline-block rounded-full border border-slate-300" style="width: 10px; height: 10px;"></span>
+      <span id="active-ink-label">Ручка</span>
+    </div>
   </div>
 
   <script>
     (function () {
-      // Настройка иконки и PWA-манифеста прямо из страницы
-      function createAppIconDataUrl(size) {
-        const ic = document.createElement('canvas');
-        ic.width = size;
-        ic.height = size;
-        const ictx = ic.getContext('2d');
-        ictx.fillStyle = '#2563eb';
-        ictx.beginPath();
-        const r = size * 0.22;
-        ictx.moveTo(r, 0);
-        ictx.lineTo(size - r, 0);
-        ictx.quadraticCurveTo(size, 0, size, r);
-        ictx.lineTo(size, size - r);
-        ictx.quadraticCurveTo(size, size, size - r, size);
-        ictx.lineTo(r, size);
-        ictx.quadraticCurveTo(0, size, 0, size - r);
-        ictx.lineTo(0, r);
-        ictx.quadraticCurveTo(0, 0, r, 0);
-        ictx.closePath();
-        ictx.fill();
-
-        ictx.fillStyle = '#ffffff';
-        ictx.font = `700 ${Math.round(size * 0.44)}px Inter, sans-serif`;
-        ictx.textAlign = 'center';
-        ictx.textBaseline = 'middle';
-        ictx.fillText('A4', size / 2, size * 0.53);
-        return ic.toDataURL('image/png');
-      }
-
-      const icon192 = createAppIconDataUrl(192);
-      const icon512 = createAppIconDataUrl(512);
-      const appleIcon = document.getElementById('pwa-apple-icon');
-      if (appleIcon) appleIcon.href = icon192;
-
-      const manifestObj = {
-        name: 'GlassNote Math',
-        short_name: 'GlassNote',
-        description: 'Лист А4 для заметок, геометрии и формул',
-        start_url: './',
-        scope: './',
-        display: 'standalone',
-        orientation: 'any',
-        background_color: '#e2e8f0',
-        theme_color: '#2563eb',
-        icons: [
-          { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
-          { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
-        ]
-      };
-      const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
-      const manifestUrl = URL.createObjectURL(manifestBlob);
-      const manifestLink = document.getElementById('pwa-manifest-link');
-      if (manifestLink) manifestLink.href = manifestUrl;
-
-      if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
-        const swCode = `
-          const CACHE_NAME = 'glassnote-math-v1';
-          self.addEventListener('install', (event) => {
-            event.waitUntil(
-              caches.open(CACHE_NAME).then((cache) => cache.addAll(['./', './index.html']).catch(() => {}))
-            );
-            self.skipWaiting();
-          });
-          self.addEventListener('activate', (event) => {
-            event.waitUntil(self.clients.claim());
-          });
-          self.addEventListener('fetch', (event) => {
-            if (event.request.method !== 'GET') return;
-            event.respondWith(
-              caches.match(event.request).then((cached) => {
-                const networkFetch = fetch(event.request)
-                  .then((res) => {
-                    if (res && res.status === 200) {
-                      const copy = res.clone();
-                      caches.open(CACHE_NAME).then((c) => c.put(event.request, copy)).catch(() => {});
-                    }
-                    return res;
-                  })
-                  .catch(() => cached);
-                return cached || networkFetch;
-              })
-            );
-          });
-        `;
-        const swBlob = new Blob([swCode], { type: 'application/javascript' });
-        const swUrl = URL.createObjectURL(swBlob);
-        navigator.serviceWorker.register(swUrl).catch(() => {});
-      }
-
       if (window.pdfjsLib && pdfjsLib.GlobalWorkerOptions) {
         pdfjsLib.GlobalWorkerOptions.workerSrc =
           'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -705,6 +698,8 @@
         shapeType: 'cone',
         shapeSize: 140,
         shapeHeight: 120,
+        shapeTilt: 0,
+        shapeRotation: 0,
         tableRows: 3,
         tableCols: 3,
         tableBgColor: '#ffffff',
@@ -788,11 +783,37 @@
           `${state.currentPageIndex + 1} / ${state.pages.length}`;
       }
 
+      function updateActiveInkBadge() {
+        const badge = document.getElementById('active-ink-badge');
+        const dot = document.getElementById('active-ink-dot');
+        const label = document.getElementById('active-ink-label');
+        if (!badge || !dot || !label) return;
+
+        if (state.tool === 'pen' || state.tool === 'marker') {
+          const isMarker = state.tool === 'marker';
+          const diameter = Math.max(8, Math.min(24, isMarker ? state.strokeWidth * 2.2 : state.strokeWidth * 2));
+          label.textContent = isMarker ? `Маркер • ${state.strokeWidth}px` : `Ручка • ${state.strokeWidth}px`;
+          dot.style.width = `${diameter}px`;
+          dot.style.height = `${diameter}px`;
+          dot.style.backgroundColor = state.color;
+          dot.style.opacity = isMarker ? '0.45' : '1';
+          badge.classList.add('visible');
+        } else {
+          badge.classList.remove('visible');
+        }
+      }
+
       function setTool(nextTool) {
         state.tool = nextTool;
         document.querySelectorAll('.tool-btn').forEach((btn) => {
           btn.classList.toggle('active', btn.dataset.tool === nextTool);
         });
+        const isDrawingTool = ['pen', 'marker', 'eraser', 'lasso', 'pointer'].includes(nextTool);
+        document.body.classList.toggle('drawing-pass-through', isDrawingTool);
+        if (isDrawingTool && document.activeElement && (document.activeElement.tagName === 'TEXTAREA' || document.activeElement.tagName === 'INPUT')) {
+          document.activeElement.blur();
+        }
+        updateActiveInkBadge();
         canvas.style.cursor =
           nextTool === 'pan' ? 'grab' : nextTool === 'select' ? 'default' : 'crosshair';
       }
@@ -803,6 +824,7 @@
 
       document.getElementById('color-picker').addEventListener('input', (e) => {
         state.color = e.target.value;
+        updateActiveInkBadge();
         const page = getCurrentPage();
         page.strokes.filter((s) => s.selected).forEach((s) => (s.color = state.color));
         page.objects.filter((o) => o.selected && o.type !== 'image').forEach((o) => (o.color = state.color));
@@ -812,34 +834,27 @@
       document.getElementById('width-slider').addEventListener('input', (e) => {
         state.strokeWidth = parseInt(e.target.value, 10) || 3;
         document.getElementById('width-val').textContent = String(state.strokeWidth);
+        updateActiveInkBadge();
       });
 
       document.getElementById('font-family-select').addEventListener('change', (e) => {
         state.fontFamily = e.target.value;
         const page = getCurrentPage();
-        page.objects
-          .filter((o) => o.selected)
-          .forEach((o) => {
-            o.fontFamily = state.fontFamily;
-          });
+        page.objects.filter((o) => o.selected).forEach((o) => (o.fontFamily = state.fontFamily));
         renderAll();
       });
 
       document.getElementById('box-bg-color-input').addEventListener('input', (e) => {
         state.boxBgColor = e.target.value;
         const page = getCurrentPage();
-        page.objects
-          .filter((o) => o.selected && o.type !== 'image')
-          .forEach((o) => (o.bgColor = state.boxBgColor));
+        page.objects.filter((o) => o.selected && o.type !== 'image').forEach((o) => (o.bgColor = state.boxBgColor));
         renderAll();
       });
 
       document.getElementById('box-bg-transparent-btn').addEventListener('click', () => {
         state.boxBgColor = 'transparent';
         const page = getCurrentPage();
-        page.objects
-          .filter((o) => o.selected && o.type === 'text')
-          .forEach((o) => (o.bgColor = 'transparent'));
+        page.objects.filter((o) => o.selected && o.type === 'text').forEach((o) => (o.bgColor = 'transparent'));
         renderAll();
         showToast('Фон текстового окошка прозрачный');
       });
@@ -914,6 +929,27 @@
         }
       });
 
+      document.getElementById('shape-tilt-slider').addEventListener('input', (e) => {
+        state.shapeTilt = 0;
+        e.target.value = '0';
+        document.getElementById('shape-tilt-val').textContent = '0°';
+        const sel = getCurrentPage().strokes.find((s) => s.kind === 'shape' && s.selected);
+        if (sel) {
+          sel.tilt = 0;
+          renderAll();
+        }
+      });
+
+      document.getElementById('shape-rot-slider').addEventListener('input', (e) => {
+        state.shapeRotation = parseInt(e.target.value, 10) || 0;
+        document.getElementById('shape-rot-val').textContent = `${state.shapeRotation}°`;
+        const sel = getCurrentPage().strokes.find((s) => s.kind === 'shape' && s.selected);
+        if (sel) {
+          sel.rotation = state.shapeRotation;
+          renderAll();
+        }
+      });
+
       document.getElementById('insert-shape-btn').addEventListener('click', () => {
         const page = getCurrentPage();
         pushHistory(page);
@@ -927,6 +963,8 @@
           y: Math.max(80, Math.min(SHEET_HEIGHT - 80, Math.round(center.y))),
           size: state.shapeSize,
           height: state.shapeHeight,
+          tilt: 0,
+          rotation: state.shapeRotation,
           color: state.color,
           width: Math.max(2, state.strokeWidth),
           selected: true
@@ -951,18 +989,14 @@
       document.getElementById('table-bg-picker').addEventListener('input', (e) => {
         state.tableBgColor = e.target.value;
         const page = getCurrentPage();
-        page.objects
-          .filter((o) => o.selected && o.type === 'table')
-          .forEach((o) => (o.bgColor = state.tableBgColor));
+        page.objects.filter((o) => o.selected && o.type === 'table').forEach((o) => (o.bgColor = state.tableBgColor));
         renderAll();
       });
 
       document.getElementById('table-font-select').addEventListener('change', (e) => {
         state.tableFontFamily = e.target.value;
         const page = getCurrentPage();
-        page.objects
-          .filter((o) => o.selected && o.type === 'table')
-          .forEach((o) => (o.fontFamily = state.tableFontFamily));
+        page.objects.filter((o) => o.selected && o.type === 'table').forEach((o) => (o.fontFamily = state.tableFontFamily));
         renderAll();
       });
 
@@ -1022,7 +1056,7 @@
           const el = objectsLayer.querySelector(`[data-obj-id="${id}"] textarea`);
           if (el) el.focus();
         }, 0);
-        showToast('Текстовое окошко добавлено — можно писать');
+        showToast('Текстовое окошко добавлено');
       });
 
       document.getElementById('add-sticky-btn').addEventListener('click', () => {
@@ -1093,57 +1127,25 @@
         state.formulaFontFamily = e.target.value;
         formulaPreview.style.fontFamily = state.formulaFontFamily;
         const page = getCurrentPage();
-        page.objects
-          .filter((o) => o.selected && o.type === 'formula')
-          .forEach((o) => (o.fontFamily = state.formulaFontFamily));
+        page.objects.filter((o) => o.selected && o.type === 'formula').forEach((o) => (o.fontFamily = state.formulaFontFamily));
         renderAll();
       });
+
+      function escapeHtml(str) {
+        return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
 
       function formatFormulaDisplay(raw) {
         return (raw || '')
           .replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, '($1) / ($2)')
           .replace(/\\sqrt\[([^\]]*)\]\{([^}]*)\}/g, '[$1]√($2)')
           .replace(/\\sqrt\{([^}]*)\}/g, '√($1)')
-          .replace(/\\int_\{([^}]*)\}\^\{([^}]*)\}/g, '∫[$1..$2] ')
-          .replace(/\\sum_\{([^}]*)\}\^\{([^}]*)\}/g, 'Σ[$1..$2] ')
-          .replace(/\\lim_\{([^}]*)\}/g, 'lim[$1] ')
           .replace(/\^\{([^}]*)\}/g, '^($1)')
           .replace(/_\{([^}]*)\}/g, '_($1)')
-          .replace(/\\cdot/g, '·')
-          .replace(/\\to/g, '→')
+          .replace(/\\pi/g, 'π')
           .replace(/\\alpha/g, 'α')
           .replace(/\\beta/g, 'β')
-          .replace(/\\gamma/g, 'γ')
-          .replace(/\\delta/g, 'δ')
-          .replace(/\\epsilon/g, 'ε')
-          .replace(/\\zeta/g, 'ζ')
-          .replace(/\\eta/g, 'η')
-          .replace(/\\theta/g, 'θ')
-          .replace(/\\lambda/g, 'λ')
-          .replace(/\\mu/g, 'μ')
-          .replace(/\\nu/g, 'ν')
-          .replace(/\\xi/g, 'ξ')
-          .replace(/\\pi/g, 'π')
-          .replace(/\\rho/g, 'ρ')
-          .replace(/\\sigma/g, 'σ')
-          .replace(/\\tau/g, 'τ')
-          .replace(/\\phi/g, 'φ')
-          .replace(/\\chi/g, 'χ')
-          .replace(/\\psi/g, 'ψ')
-          .replace(/\\omega/g, 'ω')
-          .replace(/\\Delta/g, 'Δ')
-          .replace(/\\Theta/g, 'Θ')
-          .replace(/\\Sigma/g, 'Σ')
-          .replace(/\\Omega/g, 'Ω')
-          .replace(/\\infty/g, '∞')
-          .replace(/\\,/g, ' ');
-      }
-
-      function escapeHtml(str) {
-        return String(str || '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;');
+          .replace(/\\gamma/g, 'γ');
       }
 
       function formatFormulaHTML(raw) {
@@ -1152,52 +1154,21 @@
           .replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, '<span style="display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.05;margin:0 3px;"><span style="border-bottom:1.5px solid currentColor;padding:0 3px;">$1</span><span style="padding:0 3px;">$2</span></span>')
           .replace(/\\sqrt\[([^\]]*)\]\{([^}]*)\}/g, '<sup>$1</sup>√<span style="border-top:1.5px solid currentColor;padding:0 2px;">$2</span>')
           .replace(/\\sqrt\{([^}]*)\}/g, '√<span style="border-top:1.5px solid currentColor;padding:0 2px;">$1</span>')
-          .replace(/\\int_\{([^}]*)\}\^\{([^}]*)\}/g, '∫<sub>$1</sub><sup>$2</sup> ')
-          .replace(/\\sum_\{([^}]*)\}\^\{([^}]*)\}/g, '∑<sub>$1</sub><sup>$2</sup> ')
-          .replace(/\\lim_\{([^}]*)\}/g, 'lim<sub>$1</sub> ')
           .replace(/\^\{([^}]*)\}/g, '<sup>$1</sup>')
           .replace(/\^([a-zA-Z0-9+-]+)/g, '<sup>$1</sup>')
           .replace(/_\{([^}]*)\}/g, '<sub>$1</sub>')
           .replace(/_([a-zA-Z0-9+-]+)/g, '<sub>$1</sub>')
-          .replace(/\\cdot/g, '·')
-          .replace(/\\to/g, '→')
+          .replace(/\\pi/g, 'π')
           .replace(/\\alpha/g, 'α')
           .replace(/\\beta/g, 'β')
-          .replace(/\\gamma/g, 'γ')
-          .replace(/\\delta/g, 'δ')
-          .replace(/\\epsilon/g, 'ε')
-          .replace(/\\zeta/g, 'ζ')
-          .replace(/\\eta/g, 'η')
-          .replace(/\\theta/g, 'θ')
-          .replace(/\\lambda/g, 'λ')
-          .replace(/\\mu/g, 'μ')
-          .replace(/\\nu/g, 'ν')
-          .replace(/\\xi/g, 'ξ')
-          .replace(/\\pi/g, 'π')
-          .replace(/\\rho/g, 'ρ')
-          .replace(/\\sigma/g, 'σ')
-          .replace(/\\tau/g, 'τ')
-          .replace(/\\phi/g, 'φ')
-          .replace(/\\chi/g, 'χ')
-          .replace(/\\psi/g, 'ψ')
-          .replace(/\\omega/g, 'ω')
-          .replace(/\\Delta/g, 'Δ')
-          .replace(/\\Theta/g, 'Θ')
-          .replace(/\\Sigma/g, 'Σ')
-          .replace(/\\Omega/g, 'Ω')
-          .replace(/\\infty/g, '∞')
-          .replace(/\\,/g, ' ');
+          .replace(/\\gamma/g, 'γ');
         return html;
       }
 
       function renderFormulaPreview() {
         const val = formulaInput.value.trim();
         formulaPreview.style.fontFamily = state.formulaFontFamily;
-        if (val) {
-          formulaPreview.innerHTML = formatFormulaHTML(val);
-        } else {
-          formulaPreview.textContent = 'Предпросмотр формулы';
-        }
+        formulaPreview.innerHTML = val ? formatFormulaHTML(val) : 'Предпросмотр формулы';
       }
 
       formulaInput.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -1370,163 +1341,6 @@
         e.target.value = '';
       });
 
-      function fillRoundRect(ectx, x, y, w, h, r) {
-        const radius = Math.min(r, w / 2, h / 2);
-        ectx.beginPath();
-        ectx.moveTo(x + radius, y);
-        ectx.lineTo(x + w - radius, y);
-        ectx.quadraticCurveTo(x + w, y, x + w, y + radius);
-        ectx.lineTo(x + w, y + h - radius);
-        ectx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
-        ectx.lineTo(x + radius, y + h);
-        ectx.quadraticCurveTo(x, y + h, x, y + h - radius);
-        ectx.lineTo(x, y + radius);
-        ectx.quadraticCurveTo(x, y, x + radius, y);
-        ectx.closePath();
-        ectx.fill();
-      }
-
-      function drawFormulaOnContext(ectx, obj) {
-        const raw = String(obj.raw || obj.text || '');
-        const baseFontSize = obj.fontSize || 20;
-        const fontFam = obj.fontFamily || state.formulaFontFamily || 'serif';
-        ectx.save();
-        ectx.fillStyle = obj.color || '#0f172a';
-        ectx.strokeStyle = obj.color || '#0f172a';
-        ectx.textBaseline = 'middle';
-
-        const pretty = raw
-          .replace(/\\cdot/g, '·')
-          .replace(/\\to/g, '→')
-          .replace(/\\alpha/g, 'α')
-          .replace(/\\beta/g, 'β')
-          .replace(/\\gamma/g, 'γ')
-          .replace(/\\delta/g, 'δ')
-          .replace(/\\epsilon/g, 'ε')
-          .replace(/\\zeta/g, 'ζ')
-          .replace(/\\eta/g, 'η')
-          .replace(/\\theta/g, 'θ')
-          .replace(/\\lambda/g, 'λ')
-          .replace(/\\mu/g, 'μ')
-          .replace(/\\nu/g, 'ν')
-          .replace(/\\xi/g, 'ξ')
-          .replace(/\\pi/g, 'π')
-          .replace(/\\rho/g, 'ρ')
-          .replace(/\\sigma/g, 'σ')
-          .replace(/\\tau/g, 'τ')
-          .replace(/\\phi/g, 'φ')
-          .replace(/\\chi/g, 'χ')
-          .replace(/\\psi/g, 'ψ')
-          .replace(/\\omega/g, 'ω')
-          .replace(/\\Delta/g, 'Δ')
-          .replace(/\\Theta/g, 'Θ')
-          .replace(/\\Sigma/g, 'Σ')
-          .replace(/\\Omega/g, 'Ω')
-          .replace(/\\infty/g, '∞')
-          .replace(/\\,/g, ' ');
-
-        const tokenRegex = /(\\frac\{[^}]*\}\{[^}]*\}|\\sqrt\[[^\]]*\]\{[^}]*\}|\\sqrt\{[^}]*\}|\^\{[^}]*\}|\^[a-zA-Z0-9+-]+|_\{[^}]*\}|_[a-zA-Z0-9+-]+)/g;
-        const parts = pretty.split(tokenRegex).filter(Boolean);
-
-        function measurePart(part) {
-          ectx.font = `600 ${baseFontSize}px ${fontFam}`;
-          let m;
-          if ((m = part.match(/^\\frac\{([^}]*)\}\{([^}]*)\}$/))) {
-            ectx.font = `600 ${Math.round(baseFontSize * 0.82)}px ${fontFam}`;
-            const w1 = ectx.measureText(m[1]).width;
-            const w2 = ectx.measureText(m[2]).width;
-            return Math.max(w1, w2) + 12;
-          }
-          if ((m = part.match(/^\\sqrt\[([^\]]*)\]\{([^}]*)\}$/))) {
-            ectx.font = `600 ${Math.round(baseFontSize * 0.65)}px ${fontFam}`;
-            const wn = ectx.measureText(m[1]).width;
-            ectx.font = `600 ${baseFontSize}px ${fontFam}`;
-            const wx = ectx.measureText(m[2]).width;
-            return wn + 14 + wx + 6;
-          }
-          if ((m = part.match(/^\\sqrt\{([^}]*)\}$/))) {
-            return 14 + ectx.measureText(m[1]).width + 6;
-          }
-          if ((m = part.match(/^\^\{([^}]*)\}$/)) || (m = part.match(/^\^([a-zA-Z0-9+-]+)$/))) {
-            ectx.font = `600 ${Math.round(baseFontSize * 0.7)}px ${fontFam}`;
-            return ectx.measureText(m[1]).width + 2;
-          }
-          if ((m = part.match(/^_\{([^}]*)\}$/)) || (m = part.match(/^_([a-zA-Z0-9+-]+)$/))) {
-            ectx.font = `600 ${Math.round(baseFontSize * 0.7)}px ${fontFam}`;
-            return ectx.measureText(m[1]).width + 2;
-          }
-          return ectx.measureText(part).width;
-        }
-
-        const totalW = parts.reduce((acc, p) => acc + measurePart(p), 0);
-        let curX = obj.x + Math.max(10, (obj.width - totalW) / 2);
-        const midY = obj.y + obj.height / 2;
-
-        parts.forEach((part) => {
-          let m;
-          if ((m = part.match(/^\\frac\{([^}]*)\}\{([^}]*)\}$/))) {
-            const subSize = Math.round(baseFontSize * 0.82);
-            ectx.font = `600 ${subSize}px ${fontFam}`;
-            const w1 = ectx.measureText(m[1]).width;
-            const w2 = ectx.measureText(m[2]).width;
-            const boxW = Math.max(w1, w2) + 12;
-            ectx.fillText(m[1], curX + (boxW - w1) / 2, midY - subSize * 0.62);
-            ectx.lineWidth = 1.4;
-            ectx.beginPath();
-            ectx.moveTo(curX + 3, midY);
-            ectx.lineTo(curX + boxW - 3, midY);
-            ectx.stroke();
-            ectx.fillText(m[2], curX + (boxW - w2) / 2, midY + subSize * 0.68);
-            curX += boxW;
-          } else if ((m = part.match(/^\\sqrt\[([^\]]*)\]\{([^}]*)\}$/))) {
-            const degSize = Math.round(baseFontSize * 0.65);
-            ectx.font = `600 ${degSize}px ${fontFam}`;
-            const wn = ectx.measureText(m[1]).width;
-            ectx.fillText(m[1], curX, midY - baseFontSize * 0.35);
-            curX += wn + 1;
-            ectx.font = `600 ${baseFontSize}px ${fontFam}`;
-            const wx = ectx.measureText(m[2]).width;
-            ectx.lineWidth = 1.5;
-            ectx.beginPath();
-            ectx.moveTo(curX, midY + 1);
-            ectx.lineTo(curX + 4, midY + baseFontSize * 0.42);
-            ectx.lineTo(curX + 10, midY - baseFontSize * 0.48);
-            ectx.lineTo(curX + 12 + wx + 3, midY - baseFontSize * 0.48);
-            ectx.stroke();
-            ectx.fillText(m[2], curX + 12, midY + 1);
-            curX += 13 + wx + 5;
-          } else if ((m = part.match(/^\\sqrt\{([^}]*)\}$/))) {
-            ectx.font = `600 ${baseFontSize}px ${fontFam}`;
-            const wx = ectx.measureText(m[1]).width;
-            ectx.lineWidth = 1.5;
-            ectx.beginPath();
-            ectx.moveTo(curX, midY + 1);
-            ectx.lineTo(curX + 4, midY + baseFontSize * 0.42);
-            ectx.lineTo(curX + 10, midY - baseFontSize * 0.48);
-            ectx.lineTo(curX + 12 + wx + 3, midY - baseFontSize * 0.48);
-            ectx.stroke();
-            ectx.fillText(m[1], curX + 12, midY + 1);
-            curX += 13 + wx + 5;
-          } else if ((m = part.match(/^\^\{([^}]*)\}$/)) || (m = part.match(/^\^([a-zA-Z0-9+-]+)$/))) {
-            const supSize = Math.round(baseFontSize * 0.7);
-            ectx.font = `600 ${supSize}px ${fontFam}`;
-            ectx.fillText(m[1], curX, midY - baseFontSize * 0.36);
-            curX += ectx.measureText(m[1]).width + 2;
-          } else if ((m = part.match(/^_\{([^}]*)\}$/)) || (m = part.match(/^_([a-zA-Z0-9+-]+)$/))) {
-            const subSize = Math.round(baseFontSize * 0.7);
-            ectx.font = `600 ${subSize}px ${fontFam}`;
-            ectx.fillText(m[1], curX, midY + baseFontSize * 0.34);
-            curX += ectx.measureText(m[1]).width + 2;
-          } else {
-            ectx.font = `600 ${baseFontSize}px ${fontFam}`;
-            ectx.fillText(part, curX, midY);
-            curX += ectx.measureText(part).width;
-          }
-        });
-
-        ectx.restore();
-      }
-
       document.getElementById('export-pdf-btn').addEventListener('click', () => {
         if (!window.jspdf || !window.jspdf.jsPDF) {
           return showToast('Библиотека PDF недоступна');
@@ -1539,7 +1353,7 @@
           compress: true
         });
         const savedIdx = state.currentPageIndex;
-        const exportScale = 3;
+        const exportScale = 2;
 
         for (let i = 0; i < state.pages.length; i++) {
           if (i > 0) doc.addPage([SHEET_WIDTH, SHEET_HEIGHT], 'portrait');
@@ -1548,10 +1362,7 @@
           exportCanvas.width = SHEET_WIDTH * exportScale;
           exportCanvas.height = SHEET_HEIGHT * exportScale;
           const ectx = exportCanvas.getContext('2d');
-          ectx.imageSmoothingEnabled = true;
-          ectx.imageSmoothingQuality = 'high';
           ectx.scale(exportScale, exportScale);
-
           ectx.fillStyle = state.bgColor;
           ectx.fillRect(0, 0, SHEET_WIDTH, SHEET_HEIGHT);
           drawGridOnContext(ectx);
@@ -1560,52 +1371,20 @@
           page.objects.forEach((obj) => {
             if (obj.type === 'image' && obj._img) {
               ectx.drawImage(obj._img, obj.x, obj.y, obj.width, obj.height);
-            } else if (obj.type === 'table') {
-              ectx.fillStyle = obj.bgColor || '#ffffff';
-              fillRoundRect(ectx, obj.x, obj.y, obj.width, obj.height, 14);
-              ectx.strokeStyle = obj.color || '#0f172a';
-              ectx.lineWidth = 1;
-              const cw = obj.width / obj.cols;
-              const rh = obj.height / obj.rows;
-              ectx.font = `${obj.fontSize || 16}px ${obj.fontFamily || 'Inter, sans-serif'}`;
-              ectx.fillStyle = obj.color || '#0f172a';
-              for (let r = 0; r < obj.rows; r++) {
-                for (let c = 0; c < obj.cols; c++) {
-                  const cx = obj.x + c * cw;
-                  const cy = obj.y + r * rh;
-                  ectx.strokeRect(cx, cy, cw, rh);
-                  const val = (obj.cells && obj.cells[r] && obj.cells[r][c]) || '';
-                  if (val) ectx.fillText(val, cx + 6, cy + rh / 2 + 5);
-                }
-              }
-            } else if (obj.type === 'formula') {
-              if (obj.bgColor && obj.bgColor !== 'transparent') {
-                ectx.fillStyle = obj.bgColor;
-                fillRoundRect(ectx, obj.x, obj.y, obj.width, obj.height, 16);
-              }
-              drawFormulaOnContext(ectx, obj);
-            } else if (obj.type === 'text' || obj.type === 'sticky') {
-              if (obj.bgColor && obj.bgColor !== 'transparent') {
-                ectx.fillStyle = obj.bgColor;
-                fillRoundRect(ectx, obj.x, obj.y, obj.width, obj.height, 16);
-              }
+            } else if (obj.type === 'text' || obj.type === 'sticky' || obj.type === 'formula') {
               ectx.fillStyle = obj.color || '#0f172a';
               ectx.font = `${obj.fontSize || 18}px ${obj.fontFamily || 'Inter, sans-serif'}`;
-              const lines = String(obj.text || '').split('\n');
-              lines.forEach((line, idx) => {
-                ectx.fillText(line, obj.x + 10, obj.y + 26 + idx * ((obj.fontSize || 18) + 4));
-              });
+              ectx.fillText(String(obj.text || ''), obj.x + 10, obj.y + 26);
             }
           });
-
           page.strokes.forEach((st) => drawStrokeOnContext(ectx, st));
-          doc.addImage(exportCanvas.toDataURL('image/png'), 'PNG', 0, 0, SHEET_WIDTH, SHEET_HEIGHT, undefined, 'FAST');
+          doc.addImage(exportCanvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, SHEET_WIDTH, SHEET_HEIGHT);
         }
 
         state.currentPageIndex = savedIdx;
         doc.save('glassnote_sheet.pdf');
         renderAll();
-        showToast('PDF в высоком качестве скачан');
+        showToast('PDF скачан');
       });
 
       function drawGridOnContext(targetCtx) {
@@ -1693,33 +1472,48 @@
           }
           targetCtx.beginPath();
           targetCtx.moveTo(s.points[0].x, s.points[0].y);
-          if (s.points.length === 2) {
-            targetCtx.lineTo(s.points[1].x, s.points[1].y);
-          } else {
-            for (let i = 1; i < s.points.length - 1; i++) {
-              const midX = (s.points[i].x + s.points[i + 1].x) / 2;
-              const midY = (s.points[i].y + s.points[i + 1].y) / 2;
-              targetCtx.quadraticCurveTo(s.points[i].x, s.points[i].y, midX, midY);
-            }
-            const last = s.points[s.points.length - 1];
-            targetCtx.lineTo(last.x, last.y);
+          for (let i = 1; i < s.points.length; i++) {
+            targetCtx.lineTo(s.points[i].x, s.points[i].y);
           }
           targetCtx.stroke();
           targetCtx.setLineDash([]);
-
-          if (s.selected && !s.isLasso) {
-            targetCtx.save();
-            targetCtx.globalAlpha = 0.28;
-            targetCtx.strokeStyle = '#2563eb';
-            targetCtx.lineWidth = (s.isMarker ? s.width * 4.5 : s.width) + 6;
-            targetCtx.stroke();
-            targetCtx.restore();
-          }
         } else if (s.kind === 'shape') {
           const hw = (s.size || 140) / 2;
           const hh = (s.height || 120) / 2;
           const cx = s.x;
           const cy = s.y;
+          const yaw = ((s.rotation ?? state.shapeRotation ?? 0) * Math.PI) / 180;
+          const cosY = Math.cos(yaw);
+          const sinY = Math.sin(yaw);
+          const stereoTypes = new Set([
+            'sphere',
+            'cone',
+            'frustum',
+            'cylinder',
+            'prism',
+            'prism3',
+            'prism4',
+            'prism5',
+            'prism6',
+            'tetrahedron',
+            'pyramid',
+            'pyramid4',
+            'pyramid5',
+            'pyramid6'
+          ]);
+          const isStereo = stereoTypes.has(s.shapeType);
+
+          function projectStereoPoint(lx, ly, lz) {
+            // Реальный поворот 3D-точки вокруг вертикальной оси фигуры (ось Y проходит через центр фигуры)
+            const rx = lx * cosY + lz * sinY;
+            const rz = -lx * sinY + lz * cosY;
+            return {
+              x: cx + rx + rz * 0.35,
+              y: cy + ly + rz * 0.22,
+              depth: rz
+            };
+          }
+
           targetCtx.lineWidth = s.width || 2.5;
 
           switch (s.shapeType) {
@@ -1789,94 +1583,243 @@
               targetCtx.ellipse(cx, cy, hw, hh, 0, 0, Math.PI * 2);
               targetCtx.stroke();
               break;
+            case 'sphere': {
+              const r = Math.max(12, Math.min(hw, hh));
+              targetCtx.beginPath();
+              targetCtx.arc(cx, cy, r, 0, Math.PI * 2);
+              targetCtx.stroke();
+
+              // Экваториальное сечение, вращающееся вместе с фигурой вокруг вертикальной оси
+              const segs = 36;
+              for (let i = 0; i < segs; i++) {
+                const a1 = (i * Math.PI * 2) / segs;
+                const a2 = ((i + 1) * Math.PI * 2) / segs;
+                const p1 = projectStereoPoint(Math.cos(a1) * r, 0, Math.sin(a1) * r);
+                const p2 = projectStereoPoint(Math.cos(a2) * r, 0, Math.sin(a2) * r);
+                const isBack = (p1.depth + p2.depth) * 0.5 < 0;
+                targetCtx.save();
+                if (isBack) targetCtx.setLineDash([4, 4]);
+                targetCtx.beginPath();
+                targetCtx.moveTo(p1.x, p1.y);
+                targetCtx.lineTo(p2.x, p2.y);
+                targetCtx.stroke();
+                targetCtx.restore();
+              }
+              break;
+            }
             case 'cone': {
-              const ry = Math.max(8, Math.min(22, hh * 0.25));
+              const apex = projectStereoPoint(0, -hh + 4, 0);
+              const segs = 36;
+              const ringPts = [];
+              for (let i = 0; i < segs; i++) {
+                const a = (i * Math.PI * 2) / segs;
+                ringPts.push(projectStereoPoint(Math.cos(a) * hw, hh - 16, Math.sin(a) * hw * 0.35));
+              }
+              for (let i = 0; i < segs; i++) {
+                const p1 = ringPts[i];
+                const p2 = ringPts[(i + 1) % segs];
+                const isBack = (p1.depth + p2.depth) * 0.5 < 0;
+                targetCtx.save();
+                if (isBack) targetCtx.setLineDash([4, 4]);
+                targetCtx.beginPath();
+                targetCtx.moveTo(p1.x, p1.y);
+                targetCtx.lineTo(p2.x, p2.y);
+                targetCtx.stroke();
+                targetCtx.restore();
+              }
+              const leftBase = projectStereoPoint(-hw, hh - 16, 0);
+              const rightBase = projectStereoPoint(hw, hh - 16, 0);
               targetCtx.beginPath();
-              targetCtx.moveTo(cx, cy - hh);
-              targetCtx.lineTo(cx - hw, cy + hh - ry);
-              targetCtx.moveTo(cx, cy - hh);
-              targetCtx.lineTo(cx + hw, cy + hh - ry);
+              targetCtx.moveTo(apex.x, apex.y);
+              targetCtx.lineTo(leftBase.x, leftBase.y);
+              targetCtx.moveTo(apex.x, apex.y);
+              targetCtx.lineTo(rightBase.x, rightBase.y);
               targetCtx.stroke();
-              targetCtx.beginPath();
-              targetCtx.ellipse(cx, cy + hh - ry, hw, ry, 0, 0, Math.PI);
-              targetCtx.stroke();
-              targetCtx.setLineDash([4, 4]);
-              targetCtx.beginPath();
-              targetCtx.ellipse(cx, cy + hh - ry, hw, ry, 0, Math.PI, Math.PI * 2);
-              targetCtx.stroke();
-              targetCtx.setLineDash([]);
               break;
             }
             case 'frustum': {
-              const topW = hw * 0.55;
-              const ryTop = Math.max(6, Math.min(16, hh * 0.18));
-              const ryBot = Math.max(8, Math.min(22, hh * 0.24));
-              targetCtx.beginPath();
-              targetCtx.ellipse(cx, cy - hh + ryTop, topW, ryTop, 0, 0, Math.PI * 2);
-              targetCtx.stroke();
-              targetCtx.beginPath();
-              targetCtx.moveTo(cx - topW, cy - hh + ryTop);
-              targetCtx.lineTo(cx - hw, cy + hh - ryBot);
-              targetCtx.moveTo(cx + topW, cy - hh + ryTop);
-              targetCtx.lineTo(cx + hw, cy + hh - ryBot);
-              targetCtx.stroke();
-              targetCtx.beginPath();
-              targetCtx.ellipse(cx, cy + hh - ryBot, hw, ryBot, 0, 0, Math.PI);
-              targetCtx.stroke();
-              targetCtx.setLineDash([4, 4]);
-              targetCtx.beginPath();
-              targetCtx.ellipse(cx, cy + hh - ryBot, hw, ryBot, 0, Math.PI, Math.PI * 2);
-              targetCtx.stroke();
-              targetCtx.setLineDash([]);
+              const topHw = hw * 0.56;
+              const segs = 36;
+              const topRing = [];
+              const botRing = [];
+              for (let i = 0; i < segs; i++) {
+                const a = (i * Math.PI * 2) / segs;
+                topRing.push(projectStereoPoint(Math.cos(a) * topHw, -hh + 14, Math.sin(a) * topHw * 0.35));
+                botRing.push(projectStereoPoint(Math.cos(a) * hw, hh - 16, Math.sin(a) * hw * 0.35));
+              }
+              for (let i = 0; i < segs; i++) {
+                const t1 = topRing[i];
+                const t2 = topRing[(i + 1) % segs];
+                const b1 = botRing[i];
+                const b2 = botRing[(i + 1) % segs];
+                const isBackBot = (b1.depth + b2.depth) * 0.5 < 0;
+
+                targetCtx.beginPath();
+                targetCtx.moveTo(t1.x, t1.y);
+                targetCtx.lineTo(b1.x, b1.y);
+                targetCtx.stroke();
+
+                targetCtx.beginPath();
+                targetCtx.moveTo(t1.x, t1.y);
+                targetCtx.lineTo(t2.x, t2.y);
+                targetCtx.stroke();
+
+                targetCtx.save();
+                if (isBackBot) targetCtx.setLineDash([4, 4]);
+                targetCtx.beginPath();
+                targetCtx.moveTo(b1.x, b1.y);
+                targetCtx.lineTo(b2.x, b2.y);
+                targetCtx.stroke();
+                targetCtx.restore();
+              }
               break;
             }
             case 'cylinder': {
-              const ry = Math.max(8, Math.min(20, hh * 0.22));
+              const segs = 36;
+              const topRing = [];
+              const botRing = [];
+              for (let i = 0; i < segs; i++) {
+                const a = (i * Math.PI * 2) / segs;
+                topRing.push(projectStereoPoint(Math.cos(a) * hw, -hh + 16, Math.sin(a) * hw * 0.32));
+                botRing.push(projectStereoPoint(Math.cos(a) * hw, hh - 16, Math.sin(a) * hw * 0.32));
+              }
+              for (let i = 0; i < segs; i++) {
+                const t1 = topRing[i];
+                const t2 = topRing[(i + 1) % segs];
+                const b1 = botRing[i];
+                const b2 = botRing[(i + 1) % segs];
+                const isBack = (b1.depth + b2.depth) * 0.5 < 0;
+
+                targetCtx.beginPath();
+                targetCtx.moveTo(t1.x, t1.y);
+                targetCtx.lineTo(t2.x, t2.y);
+                targetCtx.stroke();
+
+                targetCtx.save();
+                if (isBack) targetCtx.setLineDash([4, 4]);
+                targetCtx.beginPath();
+                targetCtx.moveTo(b1.x, b1.y);
+                targetCtx.lineTo(b2.x, b2.y);
+                targetCtx.stroke();
+                targetCtx.restore();
+              }
+              const leftTop = projectStereoPoint(-hw, -hh + 16, 0);
+              const leftBot = projectStereoPoint(-hw, hh - 16, 0);
+              const rightTop = projectStereoPoint(hw, -hh + 16, 0);
+              const rightBot = projectStereoPoint(hw, hh - 16, 0);
               targetCtx.beginPath();
-              targetCtx.ellipse(cx, cy - hh + ry, hw, ry, 0, 0, Math.PI * 2);
+              targetCtx.moveTo(leftTop.x, leftTop.y);
+              targetCtx.lineTo(leftBot.x, leftBot.y);
+              targetCtx.moveTo(rightTop.x, rightTop.y);
+              targetCtx.lineTo(rightBot.x, rightBot.y);
               targetCtx.stroke();
-              targetCtx.beginPath();
-              targetCtx.moveTo(cx - hw, cy - hh + ry);
-              targetCtx.lineTo(cx - hw, cy + hh - ry);
-              targetCtx.moveTo(cx + hw, cy - hh + ry);
-              targetCtx.lineTo(cx + hw, cy + hh - ry);
-              targetCtx.stroke();
-              targetCtx.beginPath();
-              targetCtx.ellipse(cx, cy + hh - ry, hw, ry, 0, 0, Math.PI);
-              targetCtx.stroke();
-              targetCtx.setLineDash([4, 4]);
-              targetCtx.beginPath();
-              targetCtx.ellipse(cx, cy + hh - ry, hw, ry, 0, Math.PI, Math.PI * 2);
-              targetCtx.stroke();
-              targetCtx.setLineDash([]);
               break;
             }
-            case 'prism': {
-              const dx = Math.min(hw * 0.35, 26);
-              const dy = Math.min(hh * 0.25, 22);
-              targetCtx.strokeRect(cx - hw, cy - hh + dy, hw * 2 - dx, hh * 2 - dy);
-              targetCtx.strokeRect(cx - hw + dx, cy - hh, hw * 2 - dx, hh * 2 - dy);
-              targetCtx.beginPath();
-              targetCtx.moveTo(cx - hw, cy - hh + dy);
-              targetCtx.lineTo(cx - hw + dx, cy - hh);
-              targetCtx.moveTo(cx + hw - dx, cy - hh + dy);
-              targetCtx.moveTo(cx + hw, cy - hh);
-              targetCtx.moveTo(cx - hw, cy + hh);
-              targetCtx.lineTo(cx - hw + dx, cy + hh - dy);
-              targetCtx.moveTo(cx + hw - dx, cy + hh);
-              targetCtx.lineTo(cx + hw, cy + hh - dy);
-              targetCtx.stroke();
+            case 'prism':
+            case 'prism3':
+            case 'prism4':
+            case 'prism5':
+            case 'prism6': {
+              const sides =
+                s.shapeType === 'prism4'
+                  ? 4
+                  : s.shapeType === 'prism5'
+                  ? 5
+                  : s.shapeType === 'prism6'
+                  ? 6
+                  : 3;
+              const rx = Math.max(18, hw * 0.85);
+              const rz = Math.max(14, hw * 0.55);
+              const topY = -hh + 18;
+              const botY = hh - 18;
+
+              const topPts = [];
+              const botPts = [];
+              for (let i = 0; i < sides; i++) {
+                const a = -Math.PI / 2 + (i * Math.PI * 2) / sides;
+                const lx = Math.cos(a) * rx;
+                const lz = Math.sin(a) * rz;
+                topPts.push(projectStereoPoint(lx, topY, lz));
+                botPts.push(projectStereoPoint(lx, botY, lz));
+              }
+
+              for (let i = 0; i < sides; i++) {
+                const t1 = topPts[i];
+                const t2 = topPts[(i + 1) % sides];
+                const b1 = botPts[i];
+                const b2 = botPts[(i + 1) % sides];
+                const isBackBot = (b1.depth + b2.depth) * 0.5 < 0;
+                const isBackSide = b1.depth < -rz * 0.35 && t1.depth < -rz * 0.35;
+
+                targetCtx.beginPath();
+                targetCtx.moveTo(t1.x, t1.y);
+                targetCtx.lineTo(t2.x, t2.y);
+                targetCtx.stroke();
+
+                targetCtx.save();
+                if (isBackBot) targetCtx.setLineDash([4, 4]);
+                targetCtx.beginPath();
+                targetCtx.moveTo(b1.x, b1.y);
+                targetCtx.lineTo(b2.x, b2.y);
+                targetCtx.stroke();
+                targetCtx.restore();
+
+                targetCtx.save();
+                if (isBackSide) targetCtx.setLineDash([4, 4]);
+                targetCtx.beginPath();
+                targetCtx.moveTo(b1.x, b1.y);
+                targetCtx.lineTo(t1.x, t1.y);
+                targetCtx.stroke();
+                targetCtx.restore();
+              }
               break;
             }
-            case 'pyramid': {
-              const apexX = cx + hw * 0.15;
-              const apexY = cy - hh;
-              targetCtx.beginPath();
-              targetCtx.moveTo(apexX, apexY);
-              targetCtx.lineTo(cx - hw, cy + hh);
-              targetCtx.lineTo(cx + hw, cy + hh);
-              targetCtx.closePath();
-              targetCtx.stroke();
+            case 'tetrahedron':
+            case 'pyramid':
+            case 'pyramid4':
+            case 'pyramid5':
+            case 'pyramid6': {
+              const sides =
+                s.shapeType === 'pyramid4' || s.shapeType === 'pyramid'
+                  ? 4
+                  : s.shapeType === 'pyramid5'
+                  ? 5
+                  : s.shapeType === 'pyramid6'
+                  ? 6
+                  : 3;
+              const apex = projectStereoPoint(0, -hh, 0);
+              const rx = Math.max(18, hw * 0.9);
+              const rz = Math.max(14, hw * 0.58);
+              const baseY = hh * 0.55;
+
+              const basePts = [];
+              for (let i = 0; i < sides; i++) {
+                const a = -Math.PI / 2 + (i * Math.PI * 2) / sides;
+                basePts.push(projectStereoPoint(Math.cos(a) * rx, baseY, Math.sin(a) * rz));
+              }
+
+              for (let i = 0; i < sides; i++) {
+                const p1 = basePts[i];
+                const p2 = basePts[(i + 1) % sides];
+                const isBackEdge = (p1.depth + p2.depth) * 0.5 < 0;
+                const isBackSide = p1.depth < -rz * 0.35;
+
+                targetCtx.save();
+                if (isBackEdge) targetCtx.setLineDash([4, 4]);
+                targetCtx.beginPath();
+                targetCtx.moveTo(p1.x, p1.y);
+                targetCtx.lineTo(p2.x, p2.y);
+                targetCtx.stroke();
+                targetCtx.restore();
+
+                targetCtx.save();
+                if (isBackSide) targetCtx.setLineDash([4, 4]);
+                targetCtx.beginPath();
+                targetCtx.moveTo(apex.x, apex.y);
+                targetCtx.lineTo(p1.x, p1.y);
+                targetCtx.stroke();
+                targetCtx.restore();
+              }
               break;
             }
             default:
@@ -1902,8 +1845,8 @@
 
       function renderCanvas() {
         const rect = canvas.getBoundingClientRect();
-        const viewW = Math.max(1, rect.width);
-        const viewH = Math.max(1, rect.height);
+        const viewW = Math.max(1, Math.round(rect.width || window.innerWidth || 800));
+        const viewH = Math.max(1, Math.round(rect.height || window.innerHeight || 600));
         const dpr = window.devicePixelRatio || 1;
         if (canvas.width !== Math.round(viewW * dpr) || canvas.height !== Math.round(viewH * dpr)) {
           canvas.width = Math.round(viewW * dpr);
@@ -1914,6 +1857,7 @@
         ctx.scale(dpr, dpr);
         ctx.clearRect(0, 0, viewW, viewH);
 
+        // Всегда рисуем рабочий фон вокруг и сам лист А4 с сеткой, чтобы лист не пропадал при выборе инструментов
         ctx.fillStyle = '#dfe6f2';
         ctx.fillRect(0, 0, viewW, viewH);
 
@@ -1938,305 +1882,407 @@
         ctx.fillStyle = state.bgColor;
         ctx.fillRect(0, 0, SHEET_WIDTH, SHEET_HEIGHT);
         drawGridOnContext(ctx);
-
-        const page = getCurrentPage();
-        page.strokes.forEach((st) => drawStrokeOnContext(ctx, st));
         ctx.restore();
         ctx.restore();
       }
 
-      function renderObjects() {
-        objectsLayer.innerHTML = '';
+      // Поверх #objects-layer рисуем штрихи, чтобы они были видны поверх фото, PDF, стикеров, таблиц, формул и текста
+      let overlayStrokeCanvas = null;
+      function renderOverlayStrokes() {
+        const viewW = Math.max(1, Math.round(window.innerWidth || 800));
+        const viewH = Math.max(1, Math.round(window.innerHeight || 600));
+        const dpr = window.devicePixelRatio || 1;
+
+        if (!overlayStrokeCanvas) {
+          overlayStrokeCanvas = document.createElement('canvas');
+          overlayStrokeCanvas.id = 'overlay-strokes-canvas';
+          overlayStrokeCanvas.style.position = 'fixed';
+          overlayStrokeCanvas.style.inset = '0';
+          overlayStrokeCanvas.style.width = '100vw';
+          overlayStrokeCanvas.style.height = '100vh';
+          overlayStrokeCanvas.style.pointerEvents = 'none';
+          overlayStrokeCanvas.style.zIndex = '28';
+          document.body.appendChild(overlayStrokeCanvas);
+        }
+
+        if (overlayStrokeCanvas.width !== Math.round(viewW * dpr) || overlayStrokeCanvas.height !== Math.round(viewH * dpr)) {
+          overlayStrokeCanvas.width = Math.round(viewW * dpr);
+          overlayStrokeCanvas.height = Math.round(viewH * dpr);
+        }
+
+        const octx = overlayStrokeCanvas.getContext('2d');
+        octx.save();
+        octx.scale(dpr, dpr);
+        octx.clearRect(0, 0, viewW, viewH);
+
+        octx.translate(state.cameraX, state.cameraY);
+        octx.scale(state.zoom, state.zoom);
+
         const page = getCurrentPage();
+        page.strokes.forEach((st) => drawStrokeOnContext(octx, st));
+        if (activeStroke && activeStroke.points && activeStroke.points.length >= 1) {
+          const liveStroke = {
+            ...activeStroke,
+            color: activeStroke.isPointer ? '#ef4444' : state.color,
+            width: Math.max(2, state.strokeWidth),
+            points:
+              activeStroke.points.length === 1
+                ? [activeStroke.points[0], { x: activeStroke.points[0].x + 0.5, y: activeStroke.points[0].y + 0.5 }]
+                : activeStroke.points
+          };
+          drawStrokeOnContext(octx, liveStroke);
+        }
+        octx.restore();
+      }
+
+      function positionObjectElement(box, obj) {
+        const left = state.cameraX + obj.x * state.zoom;
+        const top = state.cameraY + obj.y * state.zoom;
+        const width = Math.max(48, obj.width * state.zoom);
+        const height = Math.max(32, obj.height * state.zoom);
+        box.style.left = left + 'px';
+        box.style.top = top + 'px';
+        box.style.width = width + 'px';
+        box.style.height = height + 'px';
+      }
+
+      function syncObjectsPositions() {
+        const page = getCurrentPage();
+        page.objects.forEach((obj) => {
+          const box = objectsLayer.querySelector(`[data-obj-id="${obj.id}"]`);
+          if (box) positionObjectElement(box, obj);
+        });
+      }
+
+      function renderObjects() {
+        const page = getCurrentPage();
+        const existingIds = new Set(page.objects.map((o) => o.id));
+        Array.from(objectsLayer.children).forEach((child) => {
+          if (!existingIds.has(child.dataset.objId)) {
+            child.remove();
+          }
+        });
 
         page.objects.forEach((obj, objIndex) => {
-          const box = document.createElement('div');
-          box.className = 'board-object';
-          box.dataset.objId = obj.id;
+          let box = objectsLayer.querySelector(`[data-obj-id="${obj.id}"]`);
+          const isNew = !box;
+          if (isNew) {
+            box = document.createElement('div');
+            box.className = 'board-object';
+            box.dataset.objId = obj.id;
+          }
+
           box.style.zIndex = String(10 + objIndex);
-
-          const left = state.cameraX + obj.x * state.zoom;
-          const top = state.cameraY + obj.y * state.zoom;
-          const width = Math.max(48, obj.width * state.zoom);
-          const height = Math.max(32, obj.height * state.zoom);
-
-          box.style.left = left + 'px';
-          box.style.top = top + 'px';
-          box.style.width = width + 'px';
-          box.style.height = height + 'px';
-          box.style.borderRadius = '16px';
+          positionObjectElement(box, obj);
 
           if (obj.type === 'sticky') {
             box.style.background = obj.bgColor || '#fef08a';
-            box.style.border = obj.selected
-              ? '2px solid #2563eb'
-              : '1.5px solid rgba(202, 138, 4, 0.35)';
-            box.style.boxShadow = obj.selected
-              ? '0 0 0 2px rgba(37,99,235,0.2), 0 10px 20px rgba(15,23,42,0.16)'
-              : '0 6px 14px rgba(15,23,42,0.12)';
+            box.style.border = obj.selected ? '2px solid #2563eb' : '1.5px solid rgba(202, 138, 4, 0.35)';
           } else if (obj.type === 'text') {
             box.style.background = obj.bgColor === 'transparent' ? 'transparent' : obj.bgColor || '#ffffff';
-            box.style.border = obj.selected
-              ? '2px solid #2563eb'
-              : obj.bgColor === 'transparent'
-              ? '1.5px dashed rgba(100,116,139,0.45)'
-              : '1.5px solid rgba(148,163,184,0.6)';
-            box.style.boxShadow =
-              obj.bgColor === 'transparent' ? 'none' : '0 4px 12px rgba(15,23,42,0.08)';
+            box.style.border = obj.selected ? '2px solid #2563eb' : '1.5px solid rgba(148,163,184,0.6)';
           } else if (obj.type === 'table') {
             box.style.background = obj.bgColor || '#ffffff';
             box.style.overflow = 'visible';
-            box.style.border = obj.selected
-              ? '2px solid #2563eb'
-              : '1.5px solid rgba(148,163,184,0.65)';
-            box.style.boxShadow = obj.selected
-              ? '0 0 0 2px rgba(37,99,235,0.2), 0 8px 18px rgba(15,23,42,0.14)'
-              : '0 4px 12px rgba(15,23,42,0.08)';
+            box.style.border = obj.selected ? '2px solid #2563eb' : '1.5px solid rgba(148,163,184,0.65)';
           } else if (obj.type === 'image') {
             box.style.overflow = 'visible';
-            box.style.pointerEvents = obj.selected ? 'auto' : 'none';
-            box.style.boxShadow = obj.selected
-              ? '0 0 0 2.5px #2563eb'
-              : '0 6px 14px rgba(15,23,42,0.12)';
+            box.style.pointerEvents = 'auto';
+            box.style.border = obj.selected ? '2px solid #2563eb' : '1.5px solid transparent';
+            box.style.boxShadow = obj.selected ? '0 0 0 2.5px rgba(37,99,235,0.22), 0 6px 14px rgba(15,23,42,0.12)' : '0 6px 14px rgba(15,23,42,0.12)';
           } else if (obj.type === 'formula') {
             box.style.background = obj.bgColor || '#ffffff';
-            box.style.border = obj.selected
-              ? '2px solid #2563eb'
-              : '1.5px solid rgba(148,163,184,0.6)';
-            box.style.boxShadow = '0 4px 12px rgba(15,23,42,0.08)';
+            box.style.border = obj.selected ? '2px solid #2563eb' : '1.5px solid rgba(148,163,184,0.6)';
             box.style.display = 'flex';
             box.style.alignItems = 'center';
             box.style.justifyContent = 'center';
             box.style.padding = '8px';
           }
 
-          if (obj.type === 'text' || obj.type === 'sticky') {
-            const ta = document.createElement('textarea');
-            ta.className = 'board-editable p-2.5';
-            ta.value = obj.text || '';
-            ta.placeholder = obj.type === 'sticky' ? '' : 'Введите текст...';
-            ta.setAttribute('inputmode', 'text');
-            ta.style.fontFamily = obj.fontFamily || state.fontFamily;
-            ta.style.color = obj.color || '#0f172a';
-            ta.style.fontSize = Math.max(16, (obj.fontSize || 18) * state.zoom) + 'px';
-
-            ta.addEventListener('focus', () => {
-              if (!obj.selected) {
-                page.objects.forEach((o) => (o.selected = o.id === obj.id));
-                page.strokes.forEach((s) => (s.selected = false));
-                renderCanvas();
-                objectsLayer.querySelectorAll('.board-object').forEach((el) => {
-                  const isCur = el.dataset.objId === obj.id;
-                  if (obj.type === 'text') {
-                    el.style.border = isCur
-                      ? '2px solid #2563eb'
-                      : obj.bgColor === 'transparent'
-                      ? '1.5px dashed rgba(100,116,139,0.45)'
-                      : '1.5px solid rgba(148,163,184,0.6)';
-                  }
-                });
+          if (isNew) {
+            if (obj.type === 'text' || obj.type === 'sticky') {
+              const ta = document.createElement('textarea');
+              ta.className = 'board-editable p-2.5';
+              ta.value = obj.text || '';
+              ta.style.fontFamily = obj.fontFamily || state.fontFamily;
+              ta.style.color = obj.color || '#0f172a';
+              ta.style.fontSize = Math.max(16, (obj.fontSize || 18) * state.zoom) + 'px';
+              ta.addEventListener('input', (e) => {
+                obj.text = e.target.value;
+              });
+              box.appendChild(ta);
+            } else if (obj.type === 'table') {
+              const tbl = document.createElement('table');
+              tbl.className = 'board-table';
+              tbl.style.color = obj.color || '#0f172a';
+              tbl.style.fontFamily = obj.fontFamily || state.tableFontFamily;
+              for (let r = 0; r < obj.rows; r++) {
+                const tr = document.createElement('tr');
+                for (let c = 0; c < obj.cols; c++) {
+                  const td = document.createElement('td');
+                  const inp = document.createElement('input');
+                  inp.type = 'text';
+                  inp.value = (obj.cells && obj.cells[r] && obj.cells[r][c]) || '';
+                  inp.style.fontFamily = obj.fontFamily || state.tableFontFamily;
+                  inp.style.color = obj.color || '#0f172a';
+                  inp.style.fontSize = Math.max(16, (obj.fontSize || 16) * state.zoom) + 'px';
+                  inp.addEventListener('input', (e) => {
+                    if (!obj.cells[r]) obj.cells[r] = [];
+                    obj.cells[r][c] = e.target.value;
+                  });
+                  td.appendChild(inp);
+                  tr.appendChild(td);
+                }
+                tbl.appendChild(tr);
               }
+              box.appendChild(tbl);
+            } else if (obj.type === 'image') {
+              const img = document.createElement('img');
+              img.src = obj.src;
+              img.alt = 'Фото';
+              img.draggable = false;
+              img.style.width = '100%';
+              img.style.height = '100%';
+              img.style.borderRadius = '16px';
+              img.style.objectFit = 'fill';
+              img.style.pointerEvents = 'none';
+              if (!img.complete) {
+                img.addEventListener('load', () => renderCanvas(), { once: true });
+              }
+              obj._img = img;
+              box.appendChild(img);
+            } else if (obj.type === 'formula') {
+              const span = document.createElement('span');
+              span.innerHTML = formatFormulaHTML(obj.raw || obj.text);
+              span.style.fontFamily = obj.fontFamily || state.formulaFontFamily;
+              span.style.color = obj.color || '#0f172a';
+              span.style.fontSize = Math.max(14, 20 * state.zoom) + 'px';
+              span.style.fontWeight = '600';
+              span.style.pointerEvents = 'none';
+              box.appendChild(span);
+            }
+
+            let objDragRaf = null;
+            function startDragObject(e) {
+              e.stopPropagation();
+              if (e.button === 2) return;
+              if (!obj.selected) {
+                clearSelections();
+                obj.selected = true;
+                renderObjects();
+              }
+              const pageNow = getCurrentPage();
+              pushHistory(pageNow);
+              const startWorld = screenToWorld(e.clientX, e.clientY);
+              const origX = obj.x;
+              const origY = obj.y;
+
+              function onMove(ev) {
+                const cur = screenToWorld(ev.clientX, ev.clientY);
+                obj.x = origX + (cur.x - startWorld.x);
+                obj.y = origY + (cur.y - startWorld.y);
+                if (!objDragRaf) {
+                  objDragRaf = requestAnimationFrame(() => {
+                    objDragRaf = null;
+                    positionObjectElement(box, obj);
+                  });
+                }
+              }
+
+              function onUp() {
+                window.removeEventListener('pointermove', onMove);
+                window.removeEventListener('pointerup', onUp);
+                if (objDragRaf) {
+                  cancelAnimationFrame(objDragRaf);
+                  objDragRaf = null;
+                }
+                positionObjectElement(box, obj);
+              }
+
+              window.addEventListener('pointermove', onMove);
+              window.addEventListener('pointerup', onUp);
+            }
+
+            const dragBar = document.createElement('div');
+            dragBar.className = 'drag-bar';
+            dragBar.addEventListener('pointerdown', startDragObject);
+            box.appendChild(dragBar);
+
+            box.addEventListener('pointerdown', (e) => {
+              if (e.button === 2) return;
+              if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
+              startDragObject(e);
             });
 
-            ta.addEventListener('input', (e) => {
-              obj.text = e.target.value;
+            const handle = document.createElement('div');
+            handle.className = 'resize-handle';
+            let objResizeRaf = null;
+            handle.addEventListener('pointerdown', (e) => {
+              e.stopPropagation();
+              if (e.button === 2) return;
+              if (!obj.selected) {
+                clearSelections();
+                obj.selected = true;
+                renderObjects();
+              }
+              const pageNow = getCurrentPage();
+              pushHistory(pageNow);
+              const startWorld = screenToWorld(e.clientX, e.clientY);
+              const origW = obj.width;
+              const origH = obj.height;
+
+              function onMove(ev) {
+                const cur = screenToWorld(ev.clientX, ev.clientY);
+                obj.width = Math.max(40, origW + (cur.x - startWorld.x));
+                obj.height = Math.max(30, origH + (cur.y - startWorld.y));
+                if (!objResizeRaf) {
+                  objResizeRaf = requestAnimationFrame(() => {
+                    objResizeRaf = null;
+                    positionObjectElement(box, obj);
+                  });
+                }
+              }
+
+              function onUp() {
+                window.removeEventListener('pointermove', onMove);
+                window.removeEventListener('pointerup', onUp);
+                if (objResizeRaf) {
+                  cancelAnimationFrame(objResizeRaf);
+                  objResizeRaf = null;
+                }
+                positionObjectElement(box, obj);
+              }
+
+              window.addEventListener('pointermove', onMove);
+              window.addEventListener('pointerup', onUp);
             });
 
-            box.appendChild(ta);
-          } else if (obj.type === 'table') {
-            const tbl = document.createElement('table');
-            tbl.className = 'board-table';
-            tbl.style.color = obj.color || '#0f172a';
-            tbl.style.fontFamily = obj.fontFamily || state.tableFontFamily;
-
-            for (let r = 0; r < obj.rows; r++) {
-              const tr = document.createElement('tr');
-              for (let c = 0; c < obj.cols; c++) {
-                const td = document.createElement('td');
-                const inp = document.createElement('input');
-                inp.type = 'text';
-                inp.setAttribute('inputmode', 'text');
-                inp.value = (obj.cells && obj.cells[r] && obj.cells[r][c]) || '';
+            box.appendChild(handle);
+            objectsLayer.appendChild(box);
+          } else {
+            const ta = box.querySelector('textarea');
+            if (ta) {
+              ta.style.fontFamily = obj.fontFamily || state.fontFamily;
+              ta.style.color = obj.color || '#0f172a';
+              ta.style.fontSize = Math.max(16, (obj.fontSize || 18) * state.zoom) + 'px';
+            }
+            const tbl = box.querySelector('table');
+            if (tbl) {
+              tbl.style.color = obj.color || '#0f172a';
+              tbl.style.fontFamily = obj.fontFamily || state.tableFontFamily;
+              tbl.querySelectorAll('input').forEach((inp) => {
                 inp.style.fontFamily = obj.fontFamily || state.tableFontFamily;
                 inp.style.color = obj.color || '#0f172a';
                 inp.style.fontSize = Math.max(16, (obj.fontSize || 16) * state.zoom) + 'px';
-
-                inp.addEventListener('focus', () => {
-                  if (!obj.selected) {
-                    page.objects.forEach((o) => (o.selected = o.id === obj.id));
-                    page.strokes.forEach((s) => (s.selected = false));
-                    renderCanvas();
-                  }
-                });
-
-                inp.addEventListener('input', (e) => {
-                  if (!obj.cells[r]) obj.cells[r] = [];
-                  obj.cells[r][c] = e.target.value;
-                });
-
-                td.appendChild(inp);
-                tr.appendChild(td);
-              }
-              tbl.appendChild(tr);
+              });
             }
-            box.appendChild(tbl);
-          } else if (obj.type === 'image') {
-            const img = document.createElement('img');
-            img.src = obj.src;
-            img.alt = 'Фото';
-            img.draggable = false;
-            img.style.width = '100%';
-            img.style.height = '100%';
-            img.style.borderRadius = '16px';
-            img.style.objectFit = 'contain';
-            img.style.pointerEvents = 'none';
-            if (!img.complete) {
-              img.addEventListener('load', () => renderCanvas(), { once: true });
+            const span = box.querySelector('span');
+            if (span) {
+              span.style.fontFamily = obj.fontFamily || state.formulaFontFamily;
+              span.style.color = obj.color || '#0f172a';
+              span.style.fontSize = Math.max(14, 20 * state.zoom) + 'px';
             }
-            obj._img = img;
-            box.appendChild(img);
-            ctx.save();
-            ctx.translate(state.cameraX, state.cameraY);
-            ctx.scale(state.zoom, state.zoom);
-            ctx.drawImage(img, obj.x, obj.y, obj.width, obj.height);
-            ctx.restore();
-          } else if (obj.type === 'formula') {
-            const span = document.createElement('span');
-            span.innerHTML = formatFormulaHTML(obj.raw || obj.text);
-            span.style.fontFamily = obj.fontFamily || state.formulaFontFamily;
-            span.style.color = obj.color || '#0f172a';
-            span.style.fontSize = Math.max(14, 20 * state.zoom) + 'px';
-            span.style.fontWeight = '600';
-            span.style.pointerEvents = 'none';
-            box.appendChild(span);
+            if (objectsLayer.children[objIndex] !== box) {
+              objectsLayer.insertBefore(box, objectsLayer.children[objIndex] || null);
+            }
           }
-
-          function startDragObject(e) {
-            e.stopPropagation();
-            if (!obj.selected) {
-              clearSelections();
-              obj.selected = true;
-              renderCanvas();
-            }
-            const pageNow = getCurrentPage();
-            pushHistory(pageNow);
-            const startWorld = screenToWorld(e.clientX, e.clientY);
-            const origX = obj.x;
-            const origY = obj.y;
-
-            function onMove(ev) {
-              const cur = screenToWorld(ev.clientX, ev.clientY);
-              obj.x = origX + (cur.x - startWorld.x);
-              obj.y = origY + (cur.y - startWorld.y);
-              box.style.left = (state.cameraX + obj.x * state.zoom) + 'px';
-              box.style.top = (state.cameraY + obj.y * state.zoom) + 'px';
-            }
-
-            function onUp() {
-              window.removeEventListener('pointermove', onMove);
-              window.removeEventListener('pointerup', onUp);
-              renderObjects();
-            }
-
-            window.addEventListener('pointermove', onMove);
-            window.addEventListener('pointerup', onUp);
-          }
-
-          const dragBar = document.createElement('div');
-          dragBar.className = 'drag-bar';
-          dragBar.title = 'Перетащить';
-          dragBar.addEventListener('pointerdown', startDragObject);
-          box.appendChild(dragBar);
-
-          box.addEventListener('pointerdown', (e) => {
-            if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
-            startDragObject(e);
-          });
-
-          const handle = document.createElement('div');
-          handle.className = 'resize-handle';
-          handle.addEventListener('pointerdown', (e) => {
-            e.stopPropagation();
-            const startWorld = screenToWorld(e.clientX, e.clientY);
-            const origW = obj.width;
-            const origH = obj.height;
-
-            function onMove(ev) {
-              const cur = screenToWorld(ev.clientX, ev.clientY);
-              obj.width = Math.max(60, origW + (cur.x - startWorld.x));
-              obj.height = Math.max(40, origH + (cur.y - startWorld.y));
-              box.style.width = Math.max(48, obj.width * state.zoom) + 'px';
-              box.style.height = Math.max(32, obj.height * state.zoom) + 'px';
-            }
-
-            function onUp() {
-              window.removeEventListener('pointermove', onMove);
-              window.removeEventListener('pointerup', onUp);
-              renderObjects();
-            }
-
-            window.addEventListener('pointermove', onMove);
-            window.addEventListener('pointerup', onUp);
-          });
-
-          box.appendChild(handle);
-          objectsLayer.appendChild(box);
         });
       }
 
       function renderAll() {
         renderCanvas();
         renderObjects();
+        renderOverlayStrokes();
+      }
+
+      // Лёгкое обновление только штрихов и оверлея без пересоздания DOM стикеров, фото и таблиц во время движения пера
+      function renderStrokesOnly() {
+        if (objectsLayer) {
+          objectsLayer.style.opacity = '1';
+          objectsLayer.style.visibility = 'visible';
+          objectsLayer.style.display = 'block';
+          Array.from(objectsLayer.children).forEach((el) => {
+            el.style.opacity = '1';
+            el.style.visibility = 'visible';
+          });
+        }
+        renderOverlayStrokes();
       }
 
       let activeStroke = null;
       let isPanning = false;
+      let panButton = null;
+      let shiftKeyDown = false;
       let panStart = { x: 0, y: 0 };
       let camStart = { x: 0, y: 0 };
       let draggingShape = null;
       let draggingGroup = null;
       let resizingShape = null;
-
-      function isPointInPolygon(pt, polygon) {
-        let inside = false;
-        for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-          const xi = polygon[i].x, yi = polygon[i].y;
-          const xj = polygon[j].x, yj = polygon[j].y;
-          const intersect = ((yi > pt.y) !== (yj > pt.y)) &&
-            (pt.x < (xj - xi) * (pt.y - yi) / ((yj - yi) || 1e-7) + xi);
-          if (intersect) inside = !inside;
-        }
-        return inside;
-      }
+      let moveRafId = null;
+      let pendingMoveEvent = null;
 
       function hitTestShapeHandle(worldPt, shape) {
         const hw = (shape.size || 140) / 2;
         const hh = (shape.height || 120) / 2;
-        const hx = shape.x + hw;
-        const hy = shape.y + hh;
-        return Math.hypot(worldPt.x - hx, worldPt.y - hy) <= 14 / state.zoom;
+        return Math.hypot(worldPt.x - (shape.x + hw), worldPt.y - (shape.y + hh)) <= 14;
       }
 
       function hitTestShapeBody(worldPt, shape) {
-        const hw = (shape.size || 140) / 2 + 10;
-        const hh = (shape.height || 120) / 2 + 10;
+        const hw = (shape.size || 140) / 2 + 6;
+        const hh = (shape.height || 120) / 2 + 6;
         return Math.abs(worldPt.x - shape.x) <= hw && Math.abs(worldPt.y - shape.y) <= hh;
       }
 
       function hitTestFreehandStroke(worldPt, stroke) {
         if (!stroke.points || stroke.points.length === 0) return false;
-        const tol = Math.max(12, (stroke.width || 3) * 2) / state.zoom;
-        return stroke.points.some((pt) => Math.hypot(pt.x - worldPt.x, pt.y - worldPt.y) <= tol);
+        const tol = Math.max(10, (stroke.width || 3) * 2.5);
+        for (let i = 0; i < stroke.points.length; i++) {
+          if (Math.hypot(stroke.points[i].x - worldPt.x, stroke.points[i].y - worldPt.y) <= tol) {
+            return true;
+          }
+        }
+        return false;
       }
 
+      function snapStraightLine(startPt, curPt, snap45) {
+        const dx = curPt.x - startPt.x;
+        const dy = curPt.y - startPt.y;
+        const dist = Math.hypot(dx, dy);
+        if (!snap45) return { x: curPt.x, y: curPt.y };
+        const angle = Math.atan2(dy, dx);
+        const step = Math.PI / 4;
+        const snappedAngle = Math.round(angle / step) * step;
+        return {
+          x: startPt.x + Math.cos(snappedAngle) * dist,
+          y: startPt.y + Math.sin(snappedAngle) * dist
+        };
+      }
+
+      function isPointInPolygon(pt, poly) {
+        let inside = false;
+        for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+          const xi = poly[i].x;
+          const yi = poly[i].y;
+          const xj = poly[j].x;
+          const yj = poly[j].y;
+          const intersect =
+            yi > pt.y !== yj > pt.y &&
+            pt.x < ((xj - xi) * (pt.y - yi)) / (yj - yi + 1e-9) + xi;
+          if (intersect) inside = !inside;
+        }
+        return inside;
+      }
+
+      canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
       canvas.addEventListener('pointerdown', (e) => {
-        closeAllPanels();
-
-        const worldPt = screenToWorld(e.clientX, e.clientY);
+        shiftKeyDown = e.shiftKey;
         const page = getCurrentPage();
+        const worldPt = screenToWorld(e.clientX, e.clientY);
 
-        if (state.tool === 'pan') {
+        if (e.button === 2 || state.tool === 'pan') {
           isPanning = true;
+          panButton = e.button;
           panStart = { x: e.clientX, y: e.clientY };
           camStart = { x: state.cameraX, y: state.cameraY };
           canvas.style.cursor = 'grabbing';
@@ -2336,91 +2382,124 @@
             isLasso: state.tool === 'lasso',
             isPointer: state.tool === 'pointer',
             color: state.tool === 'pointer' ? '#ef4444' : state.color,
-            width: state.strokeWidth,
-            points: [worldPt]
+            width: Math.max(2, state.strokeWidth),
+            startPoint: { x: worldPt.x, y: worldPt.y },
+            points: [
+              { x: worldPt.x, y: worldPt.y },
+              { x: worldPt.x + 0.01, y: worldPt.y + 0.01 }
+            ]
           };
-          if (state.tool !== 'pointer') {
-            page.strokes.push(activeStroke);
-          }
-          renderCanvas();
+          renderOverlayStrokes();
         }
       });
 
       window.addEventListener('pointermove', (e) => {
-        if (isPanning) {
-          state.cameraX = camStart.x + (e.clientX - panStart.x);
-          state.cameraY = camStart.y + (e.clientY - panStart.y);
-          renderAll();
-          return;
-        }
+        shiftKeyDown = e.shiftKey;
+        pendingMoveEvent = e;
+        if (moveRafId) return;
 
-        if (resizingShape) {
-          const cur = screenToWorld(e.clientX, e.clientY);
-          const dx = (cur.x - resizingShape.startWorld.x) * 2;
-          const dy = (cur.y - resizingShape.startWorld.y) * 2;
-          resizingShape.shape.size = Math.max(30, Math.round(resizingShape.origSize + dx));
-          resizingShape.shape.height = Math.max(24, Math.round(resizingShape.origHeight + dy));
-          document.getElementById('shape-size-slider').value = String(resizingShape.shape.size);
-          document.getElementById('shape-size-val').textContent = String(resizingShape.shape.size);
-          document.getElementById('shape-height-slider').value = String(resizingShape.shape.height);
-          document.getElementById('shape-height-val').textContent = String(resizingShape.shape.height);
-          renderCanvas();
-          return;
-        }
+        moveRafId = requestAnimationFrame(() => {
+          moveRafId = null;
+          const ev = pendingMoveEvent;
+          if (!ev) return;
 
-        if (draggingGroup) {
-          const cur = screenToWorld(e.clientX, e.clientY);
-          const dx = cur.x - draggingGroup.startWorld.x;
-          const dy = cur.y - draggingGroup.startWorld.y;
-          draggingGroup.strokes.forEach((item) => {
-            if (item.ref.kind === 'shape') {
+          if (isPanning) {
+            state.cameraX = camStart.x + (ev.clientX - panStart.x);
+            state.cameraY = camStart.y + (ev.clientY - panStart.y);
+            renderCanvas();
+            syncObjectsPositions();
+            renderOverlayStrokes();
+            return;
+          }
+
+          if (resizingShape) {
+            const cur = screenToWorld(ev.clientX, ev.clientY);
+            const dx = (cur.x - resizingShape.startWorld.x) * 2;
+            const dy = (cur.y - resizingShape.startWorld.y) * 2;
+            resizingShape.shape.size = Math.max(30, Math.round(resizingShape.origSize + dx));
+            resizingShape.shape.height = Math.max(24, Math.round(resizingShape.origHeight + dy));
+            document.getElementById('shape-size-slider').value = String(resizingShape.shape.size);
+            document.getElementById('shape-size-val').textContent = String(resizingShape.shape.size);
+            document.getElementById('shape-height-slider').value = String(resizingShape.shape.height);
+            document.getElementById('shape-height-val').textContent = String(resizingShape.shape.height);
+            renderOverlayStrokes();
+            return;
+          }
+
+          if (draggingGroup) {
+            const cur = screenToWorld(ev.clientX, ev.clientY);
+            const dx = cur.x - draggingGroup.startWorld.x;
+            const dy = cur.y - draggingGroup.startWorld.y;
+            draggingGroup.strokes.forEach((item) => {
+              if (item.ref.kind === 'shape') {
+                item.ref.x = item.origX + dx;
+                item.ref.y = item.origY + dy;
+              } else if (item.origPoints) {
+                item.ref.points = item.origPoints.map((p) => ({ x: p.x + dx, y: p.y + dy }));
+              }
+            });
+            draggingGroup.objects.forEach((item) => {
               item.ref.x = item.origX + dx;
               item.ref.y = item.origY + dy;
-            } else if (item.origPoints) {
-              item.ref.points = item.origPoints.map((p) => ({ x: p.x + dx, y: p.y + dy }));
+            });
+            syncObjectsPositions();
+            renderOverlayStrokes();
+            return;
+          }
+
+          if (draggingShape) {
+            const cur = screenToWorld(ev.clientX, ev.clientY);
+            draggingShape.shape.x = draggingShape.origX + (cur.x - draggingShape.startWorld.x);
+            draggingShape.shape.y = draggingShape.origY + (cur.y - draggingShape.startWorld.y);
+            renderOverlayStrokes();
+            return;
+          }
+
+          if (activeStroke) {
+            activeStroke.color = activeStroke.isPointer ? '#ef4444' : state.color;
+            activeStroke.width = Math.max(2, state.strokeWidth);
+            const rawWorldPt = screenToWorld(ev.clientX, ev.clientY);
+            const isStraightMode = Boolean(ev.shiftKey || shiftKeyDown);
+            if (isStraightMode && !activeStroke.isLasso && activeStroke.startPoint) {
+              const snapped = snapStraightLine(activeStroke.startPoint, rawWorldPt, true);
+              activeStroke.points = [
+                { x: activeStroke.startPoint.x, y: activeStroke.startPoint.y },
+                snapped
+              ];
+            } else {
+              const lastPt = activeStroke.points[activeStroke.points.length - 1];
+              if (!lastPt || Math.hypot(rawWorldPt.x - lastPt.x, rawWorldPt.y - lastPt.y) >= 0.5) {
+                activeStroke.points.push({ x: rawWorldPt.x, y: rawWorldPt.y });
+              }
             }
-          });
-          draggingGroup.objects.forEach((item) => {
-            item.ref.x = item.origX + dx;
-            item.ref.y = item.origY + dy;
-          });
-          renderAll();
-          return;
-        }
-
-        if (draggingShape) {
-          const cur = screenToWorld(e.clientX, e.clientY);
-          draggingShape.shape.x = draggingShape.origX + (cur.x - draggingShape.startWorld.x);
-          draggingShape.shape.y = draggingShape.origY + (cur.y - draggingShape.startWorld.y);
-          renderCanvas();
-          return;
-        }
-
-        if (activeStroke) {
-          const worldPt = screenToWorld(e.clientX, e.clientY);
-          const lastPt = activeStroke.points[activeStroke.points.length - 1];
-          if (!lastPt || Math.hypot(worldPt.x - lastPt.x, worldPt.y - lastPt.y) >= 1.2) {
-            activeStroke.points.push(worldPt);
+            renderStrokesOnly();
+            if (activeStroke.isPointer && activeStroke.points.length > 0) {
+              const octx = overlayStrokeCanvas ? overlayStrokeCanvas.getContext('2d') : ctx;
+              const tip = activeStroke.points[activeStroke.points.length - 1];
+              const dpr = window.devicePixelRatio || 1;
+              octx.save();
+              octx.scale(dpr, dpr);
+              const sx = state.cameraX + tip.x * state.zoom;
+              const sy = state.cameraY + tip.y * state.zoom;
+              octx.fillStyle = 'rgba(239, 68, 68, 0.85)';
+              octx.beginPath();
+              octx.arc(sx, sy, 7, 0, Math.PI * 2);
+              octx.fill();
+              octx.restore();
+            }
           }
-          renderCanvas();
-          if (activeStroke.isPointer) {
-            ctx.save();
-            const dpr = window.devicePixelRatio || 1;
-            ctx.scale(dpr, dpr);
-            const sx = state.cameraX + worldPt.x * state.zoom;
-            const sy = state.cameraY + worldPt.y * state.zoom;
-            ctx.fillStyle = 'rgba(239, 68, 68, 0.85)';
-            ctx.beginPath();
-            ctx.arc(sx, sy, 7, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
-          }
-        }
+        });
       });
 
       window.addEventListener('pointerup', () => {
+        if (moveRafId) {
+          cancelAnimationFrame(moveRafId);
+          moveRafId = null;
+        }
+        pendingMoveEvent = null;
         if (isPanning) {
           isPanning = false;
+          panButton = null;
           canvas.style.cursor = state.tool === 'pan' ? 'grab' : 'default';
         }
         resizingShape = null;
@@ -2430,85 +2509,31 @@
         if (activeStroke && activeStroke.isLasso) {
           const page = getCurrentPage();
           const poly = activeStroke.points;
-          page.strokes = page.strokes.filter((s) => s !== activeStroke);
           clearSelections();
-
           if (poly.length >= 3) {
-            let count = 0;
             page.strokes.forEach((s) => {
-              if (s.kind === 'shape') {
-                if (isPointInPolygon({ x: s.x, y: s.y }, poly)) {
-                  s.selected = true;
-                  count++;
-                }
-              } else if (s.kind === 'freehand' && s.points && s.points.length) {
-                const inside = s.points.some((p) => isPointInPolygon(p, poly));
-                if (inside) {
-                  s.selected = true;
-                  count++;
-                }
-              }
+              if (s.kind === 'shape' && isPointInPolygon({ x: s.x, y: s.y }, poly)) s.selected = true;
+              else if (s.kind === 'freehand' && s.points && s.points.some((p) => isPointInPolygon(p, poly))) s.selected = true;
             });
-
             page.objects.forEach((o) => {
               const center = { x: o.x + o.width / 2, y: o.y + o.height / 2 };
-              if (isPointInPolygon(center, poly)) {
-                o.selected = true;
-                count++;
-              }
+              if (isPointInPolygon(center, poly)) o.selected = true;
             });
-
-            if (count > 0) {
-              setTool('select');
-              showToast(`Выделено элементов: ${count}`);
-            } else {
-              showToast('Ничего не попало в контур лассо');
-            }
+            setTool('select');
           }
           activeStroke = null;
           renderAll();
           return;
         }
 
-        if (activeStroke && activeStroke.isPointer) {
-          renderCanvas();
+        if (activeStroke && !activeStroke.isPointer && !activeStroke.isLasso && activeStroke.points && activeStroke.points.length >= 2) {
+          const page = getCurrentPage();
+          activeStroke.color = state.color;
+          activeStroke.width = Math.max(2, state.strokeWidth);
+          page.strokes.push(activeStroke);
         }
         activeStroke = null;
-      });
-
-      function setZoom(nextZoom, anchorClientX, anchorClientY) {
-        const clamped = Math.max(0.3, Math.min(2.5, Number(nextZoom.toFixed(2))));
-        const rect = canvas.getBoundingClientRect();
-        const cx = typeof anchorClientX === 'number' ? anchorClientX - rect.left : rect.width / 2;
-        const cy = typeof anchorClientY === 'number' ? anchorClientY - rect.top : rect.height / 2;
-        state.cameraX = cx - ((cx - state.cameraX) / state.zoom) * clamped;
-        state.cameraY = cy - ((cy - state.cameraY) / state.zoom) * clamped;
-        state.zoom = clamped;
-        document.getElementById('zoom-reset-btn').textContent = Math.round(state.zoom * 100) + '%';
-        renderAll();
-      }
-
-      function centerA4Sheet() {
-        const rect = canvas.getBoundingClientRect();
-        const isCompact = window.innerWidth <= 768;
-        const leftPad = isCompact ? 56 : 84;
-        const topPad = isCompact ? 104 : 124;
-        const rightPad = 24;
-        const bottomPad = 56;
-        const availW = Math.max(220, rect.width - leftPad - rightPad);
-        const availH = Math.max(200, rect.height - topPad - bottomPad);
-        const fitZoom = Math.min(1, availW / SHEET_WIDTH, availH / SHEET_HEIGHT);
-        state.zoom = Math.max(0.3, Number(fitZoom.toFixed(2)));
-        state.cameraX = Math.round(leftPad + (availW - SHEET_WIDTH * state.zoom) / 2);
-        state.cameraY = Math.round(topPad + (availH - SHEET_HEIGHT * state.zoom) / 2);
-        document.getElementById('zoom-reset-btn').textContent = Math.round(state.zoom * 100) + '%';
-      }
-
-      document.getElementById('zoom-in-btn').addEventListener('click', () => setZoom(state.zoom + 0.15));
-      document.getElementById('zoom-out-btn').addEventListener('click', () => setZoom(state.zoom - 0.15));
-      document.getElementById('zoom-reset-btn').addEventListener('click', () => {
-        centerA4Sheet();
-        renderAll();
+        renderStrokesOnly();
       });
 
       const wheelZoomBtn = document.getElementById('wheel-zoom-toggle-btn');
@@ -2518,7 +2543,6 @@
         wheelZoomBtn.className = state.wheelZoomEnabled
           ? 'px-2 py-1 rounded-lg bg-blue-600 text-white font-semibold'
           : 'px-2 py-1 rounded-lg bg-slate-200 text-slate-700 font-semibold';
-        showToast(state.wheelZoomEnabled ? 'Масштаб колёсиком/тачпадом включён' : 'Масштаб колёсиком/тачпадом выключен');
       });
 
       window.addEventListener(
@@ -2532,31 +2556,72 @@
         { passive: false }
       );
 
+      function setZoom(nextZoom, anchorClientX, anchorClientY) {
+        const clamped = Math.max(0.3, Math.min(2.5, Number(nextZoom.toFixed(2))));
+        const rect = canvas.getBoundingClientRect();
+        const cx = typeof anchorClientX === 'number' ? anchorClientX - rect.left : (rect.width || window.innerWidth) / 2;
+        const cy = typeof anchorClientY === 'number' ? anchorClientY - rect.top : (rect.height || window.innerHeight) / 2;
+        state.cameraX = cx - ((cx - state.cameraX) / state.zoom) * clamped;
+        state.cameraY = cy - ((cy - state.cameraY) / state.zoom) * clamped;
+        state.zoom = clamped;
+        const zoomBtn = document.getElementById('zoom-reset-btn');
+        if (zoomBtn) zoomBtn.textContent = Math.round(state.zoom * 100) + '%';
+        renderAll();
+      }
+
+      function centerA4Sheet() {
+        const rect = canvas.getBoundingClientRect();
+        const rawW = rect.width || window.innerWidth || 800;
+        const rawH = rect.height || window.innerHeight || 600;
+        const isCompact = window.innerWidth <= 768;
+        const leftPad = isCompact ? 54 : 84;
+        const topPad = isCompact ? 102 : 120;
+        const rightPad = 24;
+        const bottomPad = 56;
+        const availW = Math.max(220, rawW - leftPad - rightPad);
+        const availH = Math.max(200, rawH - topPad - bottomPad);
+        const fitZoom = Math.min(1, availW / SHEET_WIDTH, availH / SHEET_HEIGHT);
+        state.zoom = Math.max(0.3, Number(fitZoom.toFixed(2)));
+        state.cameraX = Math.round(leftPad + (availW - SHEET_WIDTH * state.zoom) / 2);
+        state.cameraY = Math.round(topPad + (availH - SHEET_HEIGHT * state.zoom) / 2);
+        const zoomBtn = document.getElementById('zoom-reset-btn');
+        if (zoomBtn) zoomBtn.textContent = Math.round(state.zoom * 100) + '%';
+      }
+
+      const zoomInBtn = document.getElementById('zoom-in-btn');
+      const zoomOutBtn = document.getElementById('zoom-out-btn');
+      const zoomResetBtn = document.getElementById('zoom-reset-btn');
+      if (zoomInBtn) zoomInBtn.addEventListener('click', () => setZoom(state.zoom + 0.15));
+      if (zoomOutBtn) zoomOutBtn.addEventListener('click', () => setZoom(state.zoom - 0.15));
+      if (zoomResetBtn) {
+        zoomResetBtn.addEventListener('click', () => {
+          centerA4Sheet();
+          renderAll();
+        });
+      }
+
       document.getElementById('glass-toggle-btn').addEventListener('click', () => {
         state.liteMode = !state.liteMode;
         document.body.classList.toggle('lite-mode', state.liteMode);
         document.getElementById('glass-mode-text').textContent = state.liteMode ? 'Быстрый' : 'Стекло';
-        document.getElementById('board-status').textContent = state.liteMode
-          ? 'Лист А4 • Быстрый режим'
-          : 'Лист А4 • Жидкое стекло';
         renderAll();
-        showToast(state.liteMode ? 'Включён быстрый режим' : 'Включён режим «Жидкое стекло»');
       });
 
       window.addEventListener('resize', () => {
-        renderCanvas();
-        const activeTag = document.activeElement && document.activeElement.tagName;
-        if (activeTag !== 'TEXTAREA' && activeTag !== 'INPUT') {
-          renderObjects();
-        }
-      });
-
-      window.addEventListener('load', () => {
         centerA4Sheet();
-        updatePageIndicator();
-        renderFormulaPreview();
         renderAll();
       });
+
+      function bootSheet() {
+        centerA4Sheet();
+        updatePageIndicator();
+        updateActiveInkBadge();
+        renderFormulaPreview();
+        renderAll();
+      }
+
+      window.addEventListener('load', bootSheet);
+      requestAnimationFrame(bootSheet);
     })();
   </script>
 </body>
