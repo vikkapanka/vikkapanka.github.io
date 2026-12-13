@@ -11,7 +11,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Ambidexter&family=Didact+Gothic&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Caveat:wght@500;700&family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=Oranienbaum&family=Ponimar&family=STIX+Two+Text:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Ambidexter&family=Didact+Gothic&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Caveat:wght@500;700&family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=Oranienbaum&family=Ponimar&family=STIX+Two+Text:ital,wght@0,500;0,700;1,500&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Marck+Script&display=swap" rel="stylesheet" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -195,9 +195,16 @@
       resize: none;
       line-height: 1.35;
       font-size: 16px;
+      opacity: 1 !important;
+      visibility: visible !important;
       user-select: text;
       -webkit-user-select: text;
       touch-action: auto;
+    }
+
+    .board-editable::placeholder {
+      color: #94a3b8;
+      opacity: 1;
     }
 
     .board-table {
@@ -425,8 +432,16 @@
       <select id="font-family-select" class="px-1.5 py-0.5 rounded-lg bg-white/80 border border-slate-200 text-slate-700 text-[11px] outline-none">
         <option value="'Didact Gothic', sans-serif">Didact Gothic</option>
         <option value="'Inter', sans-serif">Inter</option>
-        <option value="'Caveat', cursive">Рукописный</option>
-        <option value="'STIX Two Text', serif">Математический</option>
+        <option value="'Caveat', cursive">Рукописный (Caveat)</option>
+        <option value="'Marck Script', cursive">Каллиграфия (Marck Script)</option>
+        <option value="'Ambidexter', cursive, sans-serif">Ambidexter</option>
+        <option value="'STIX Two Text', serif">Математический (STIX)</option>
+        <option value="'Old Standard TT', serif">Old Standard TT</option>
+        <option value="'Oranienbaum', serif">Oranienbaum</option>
+        <option value="'Ponimar', serif">Ponimar</option>
+        <option value="'Playfair Display', serif">Playfair Display</option>
+        <option value="'Cormorant Garamond', serif">Cormorant Garamond</option>
+        <option value="'Times New Roman', Times, serif">Times New Roman</option>
         <option value="'JetBrains Mono', monospace">Моноширинный</option>
       </select>
       <input id="box-bg-color-input" type="color" value="#ffffff" title="Цвет фона блока" class="w-5 h-5 rounded cursor-pointer border-0 bg-transparent shrink-0" />
@@ -553,13 +568,18 @@
         <span>Шрифт таблицы:</span>
         <select id="table-font-select" class="px-2 py-1 rounded-lg bg-white/80 border border-slate-200 text-slate-800 text-xs outline-none">
           <option value="'Didact Gothic', sans-serif">Didact Gothic</option>
+          <option value="'Inter', sans-serif">Inter</option>
+          <option value="'Caveat', cursive">Рукописный (Caveat)</option>
+          <option value="'Marck Script', cursive">Каллиграфия (Marck Script)</option>
           <option value="'Ambidexter', cursive, sans-serif">Ambidexter</option>
           <option value="'Old Standard TT', serif">Old Standard TT</option>
           <option value="'Oranienbaum', serif">Oranienbaum</option>
           <option value="'Ponimar', serif">Ponimar</option>
+          <option value="'Playfair Display', serif">Playfair Display</option>
+          <option value="'Cormorant Garamond', serif">Cormorant Garamond</option>
           <option value="'Times New Roman', Times, serif">Times New Roman</option>
           <option value="'STIX Two Text', 'Playfair Display', serif">Математический</option>
-          <option value="'Inter', sans-serif">Inter</option>
+          <option value="'JetBrains Mono', monospace">Моноширинный</option>
         </select>
       </div>
       <button id="insert-table-btn" type="button" class="w-full py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold">Вставить таблицу</button>
@@ -620,8 +640,11 @@
           <option value="'Times New Roman', Times, serif">Times New Roman</option>
           <option value="'Oranienbaum', serif">Oranienbaum</option>
           <option value="'Ponimar', serif">Ponimar</option>
+          <option value="'Playfair Display', serif">Playfair Display</option>
+          <option value="'Cormorant Garamond', serif">Cormorant Garamond</option>
           <option value="'Didact Gothic', sans-serif">Didact Gothic</option>
           <option value="'Ambidexter', cursive, sans-serif">Ambidexter</option>
+          <option value="'Caveat', cursive">Рукописный (Caveat)</option>
         </select>
       </div>
 
@@ -933,8 +956,14 @@
       document.getElementById('font-family-select').addEventListener('change', (e) => {
         state.fontFamily = e.target.value;
         const page = getCurrentPage();
-        page.objects.filter((o) => o.selected).forEach((o) => (o.fontFamily = state.fontFamily));
+        page.objects.filter((o) => o.selected).forEach((o) => {
+          o.fontFamily = state.fontFamily;
+          const box = objectsLayer.querySelector(`[data-obj-id="${o.id}"]`);
+          const ta = box && box.querySelector('textarea');
+          if (ta) ta.style.setProperty('font-family', state.fontFamily, 'important');
+        });
         renderAll();
+        broadcastFullSync();
       });
 
       document.getElementById('box-bg-color-input').addEventListener('input', (e) => {
@@ -2308,18 +2337,29 @@
               const ta = document.createElement('textarea');
               ta.className = 'board-editable p-2.5';
               ta.value = obj.text || '';
-              ta.style.fontFamily = obj.fontFamily || state.fontFamily;
-              ta.style.color = obj.color || '#0f172a';
+              ta.placeholder = obj.type === 'sticky' ? 'Заметка...' : 'Введите текст...';
+              const activeFont = obj.fontFamily || state.fontFamily;
+              const activeColor = obj.color && obj.color !== '#ffffff' ? obj.color : '#0f172a';
+              obj.color = activeColor;
+              ta.style.setProperty('font-family', activeFont, 'important');
+              ta.style.setProperty('color', activeColor, 'important');
               ta.style.fontSize = Math.max(16, (obj.fontSize || 18) * state.zoom) + 'px';
+              ta.addEventListener('pointerdown', (ev) => ev.stopPropagation());
               ta.addEventListener('input', (e) => {
                 obj.text = e.target.value;
+                broadcastCollab({
+                  type: 'object_text',
+                  pageIndex: state.currentPageIndex,
+                  objId: obj.id,
+                  text: obj.text
+                });
               });
               box.appendChild(ta);
             } else if (obj.type === 'table') {
               const tbl = document.createElement('table');
               tbl.className = 'board-table';
               tbl.style.color = obj.color || '#0f172a';
-              tbl.style.fontFamily = obj.fontFamily || state.tableFontFamily;
+              tbl.style.setProperty('font-family', obj.fontFamily || state.tableFontFamily, 'important');
               for (let r = 0; r < obj.rows; r++) {
                 const tr = document.createElement('tr');
                 for (let c = 0; c < obj.cols; c++) {
@@ -2327,12 +2367,18 @@
                   const inp = document.createElement('input');
                   inp.type = 'text';
                   inp.value = (obj.cells && obj.cells[r] && obj.cells[r][c]) || '';
-                  inp.style.fontFamily = obj.fontFamily || state.tableFontFamily;
+                  inp.style.setProperty('font-family', obj.fontFamily || state.tableFontFamily, 'important');
                   inp.style.color = obj.color || '#0f172a';
                   inp.style.fontSize = Math.max(16, (obj.fontSize || 16) * state.zoom) + 'px';
                   inp.addEventListener('input', (e) => {
                     if (!obj.cells[r]) obj.cells[r] = [];
                     obj.cells[r][c] = e.target.value;
+                    broadcastCollab({
+                      type: 'object_table',
+                      pageIndex: state.currentPageIndex,
+                      objId: obj.id,
+                      cells: obj.cells
+                    });
                   });
                   td.appendChild(inp);
                   tr.appendChild(td);
@@ -2466,23 +2512,42 @@
           } else {
             const ta = box.querySelector('textarea');
             if (ta) {
-              ta.style.fontFamily = obj.fontFamily || state.fontFamily;
-              ta.style.color = obj.color || '#0f172a';
+              const activeFont = obj.fontFamily || state.fontFamily;
+              const activeColor = obj.color && obj.color !== '#ffffff' ? obj.color : '#0f172a';
+              obj.color = activeColor;
+              ta.style.setProperty('font-family', activeFont, 'important');
+              ta.style.setProperty('color', activeColor, 'important');
               ta.style.fontSize = Math.max(16, (obj.fontSize || 18) * state.zoom) + 'px';
+              if (document.activeElement !== ta && ta.value !== (obj.text || '')) {
+                ta.value = obj.text || '';
+              }
             }
             const tbl = box.querySelector('table');
             if (tbl) {
+              const activeTblFont = obj.fontFamily || state.tableFontFamily;
               tbl.style.color = obj.color || '#0f172a';
-              tbl.style.fontFamily = obj.fontFamily || state.tableFontFamily;
-              tbl.querySelectorAll('input').forEach((inp) => {
-                inp.style.fontFamily = obj.fontFamily || state.tableFontFamily;
+              tbl.style.setProperty('font-family', activeTblFont, 'important');
+              const inputs = tbl.querySelectorAll('input');
+              inputs.forEach((inp) => {
+                inp.style.setProperty('font-family', activeTblFont, 'important');
                 inp.style.color = obj.color || '#0f172a';
                 inp.style.fontSize = Math.max(16, (obj.fontSize || 16) * state.zoom) + 'px';
               });
+              if (obj.cells) {
+                for (let r = 0; r < obj.rows; r++) {
+                  for (let c = 0; c < obj.cols; c++) {
+                    const cellInp = inputs[r * obj.cols + c];
+                    const val = (obj.cells[r] && obj.cells[r][c]) || '';
+                    if (cellInp && document.activeElement !== cellInp && cellInp.value !== val) {
+                      cellInp.value = val;
+                    }
+                  }
+                }
+              }
             }
             const span = box.querySelector('span');
             if (span) {
-              span.style.fontFamily = obj.fontFamily || state.formulaFontFamily;
+              span.style.setProperty('font-family', obj.fontFamily || state.formulaFontFamily, 'important');
               span.style.color = obj.color || '#0f172a';
               span.style.fontSize = Math.max(14, 20 * state.zoom) + 'px';
             }
@@ -3073,7 +3138,13 @@
         if (!payload || !Array.isArray(payload.pages) || payload.pages.length === 0) return;
         state.pages = payload.pages.map((p) => ({
           strokes: Array.isArray(p.strokes) ? p.strokes : [],
-          objects: Array.isArray(p.objects) ? p.objects : [],
+          objects: Array.isArray(p.objects)
+            ? p.objects.map((o) => {
+                const copy = { ...o };
+                delete copy._img;
+                return copy;
+              })
+            : [],
           history: []
         }));
         if (state.currentPageIndex >= state.pages.length) {
@@ -3182,6 +3253,20 @@
         } else if (packet.type === 'full_sync') {
           applyIncomingFullSync(packet);
           updateCollabUI();
+        } else if (packet.type === 'object_text') {
+          const pg = state.pages[packet.pageIndex ?? 0];
+          const targetObj = pg && pg.objects.find((o) => o.id === packet.objId);
+          if (targetObj) {
+            targetObj.text = packet.text || '';
+            renderObjects();
+          }
+        } else if (packet.type === 'object_table') {
+          const pg = state.pages[packet.pageIndex ?? 0];
+          const targetObj = pg && pg.objects.find((o) => o.id === packet.objId);
+          if (targetObj) {
+            targetObj.cells = packet.cells || [];
+            renderObjects();
+          }
         } else if (packet.type === 'live_stroke') {
           remoteLiveStrokes.set(packet.senderId, {
             ...(packet.stroke || {}),
