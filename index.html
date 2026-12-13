@@ -1192,7 +1192,7 @@
             const centerWorld = screenToWorld(window.innerWidth * 0.5, window.innerHeight * 0.45);
             const sheetMinX = getSheetOffsetX(state.currentPageIndex) + 20;
             const sheetMaxX = getSheetOffsetX(state.currentPageIndex) + SHEET_WIDTH - w - 20;
-            const id = 'img_' + Date.now();
+            const id = 'img_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
             page.objects.push({
               id,
               type: 'image',
@@ -1204,6 +1204,7 @@
             });
             setTool('select');
             selectObject(id);
+            broadcastFullSync();
             showToast('Фото добавлено на лист');
           };
           img.src = ev.target.result;
@@ -2551,6 +2552,27 @@
               span.style.color = obj.color || '#0f172a';
               span.style.fontSize = Math.max(14, 20 * state.zoom) + 'px';
             }
+            if (obj.type === 'image' && obj.src) {
+              let img = box.querySelector('img');
+              if (!img) {
+                img = document.createElement('img');
+                img.alt = 'Фото';
+                img.draggable = false;
+                img.style.width = '100%';
+                img.style.height = '100%';
+                img.style.borderRadius = '16px';
+                img.style.objectFit = 'fill';
+                img.style.pointerEvents = 'none';
+                box.insertBefore(img, box.firstChild);
+              }
+              if (img.src !== obj.src) {
+                img.src = obj.src;
+              }
+              if (!img.complete) {
+                img.addEventListener('load', () => renderCanvas(), { once: true });
+              }
+              obj._img = img;
+            }
             if (objectsLayer.children[objIndex] !== box) {
               objectsLayer.insertBefore(box, objectsLayer.children[objIndex] || null);
             }
@@ -3101,7 +3123,11 @@
       const PEER_COLORS = ['#2563eb', '#059669', '#d97706', '#7c3aed', '#e11d48'];
       const collabClientId = 'u_' + Math.random().toString(36).slice(2, 9);
       const collabColor = PEER_COLORS[Math.floor(Math.random() * PEER_COLORS.length)];
-      let collabUserName = localStorage.getItem('gn_user_name') || ('Участник ' + Math.floor(10 + Math.random() * 89));
+      let savedUserName = '';
+      try {
+        savedUserName = window.localStorage ? window.localStorage.getItem('gn_user_name') || '' : '';
+      } catch (_) {}
+      let collabUserName = savedUserName || ('Участник ' + Math.floor(10 + Math.random() * 89));
       let roomCode = '';
       let isRoomHost = false;
       let peerInstance = null;
@@ -3401,7 +3427,9 @@
         collabNameInput.addEventListener('pointerdown', (e) => e.stopPropagation());
         collabNameInput.addEventListener('input', (e) => {
           collabUserName = e.target.value.trim() || 'Участник';
-          localStorage.setItem('gn_user_name', collabUserName);
+          try {
+            if (window.localStorage) window.localStorage.setItem('gn_user_name', collabUserName);
+          } catch (_) {}
           updateCollabUI();
           broadcastCollab({ type: 'hello' });
         });
