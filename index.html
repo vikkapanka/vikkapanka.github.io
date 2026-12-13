@@ -49,35 +49,215 @@
     html, body {
       margin: 0;
       padding: 0;
-      position: fixed;
-      inset: 0;
       width: 100%;
       height: 100%;
       overflow: hidden;
-      overscroll-behavior: none;
       font-family: 'Inter', 'Didact Gothic', sans-serif;
       background: linear-gradient(135deg, #e2e8f0 0%, #dbeafe 48%, #ede9fe 100%);
       color: #0f172a;
     }
 
-    #app {
-      position: fixed !important;
-      inset: 0 !important;
-      width: 100% !important;
-      height: 100% !important;
-      overflow: hidden !important;
-      touch-action: none;
+    canvas, header, aside, .drag-bar, .resize-handle {
+      user-select: none;
+      -webkit-user-select: none;
     }
+
+    .liquid-glass {
+      background: var(--glass-bg);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+    }
+
+    .liquid-glass-strong {
+      background: var(--glass-bg-strong);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+    }
+
     #board-canvas {
       display: block;
-      position: absolute !important;
-      inset: 0 !important;
-      width: 100% !important;
-      height: 100% !important;
+      width: 100%;
+      height: 100%;
       touch-action: none;
+      position: relative;
       z-index: 5;
       background: transparent;
     }
+
+    #objects-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 12;
+      opacity: 1;
+      visibility: visible;
+    }
+
+    /* Когда выбран инструмент рисования, стирания, лассо или указки, объекты пропускают ввод, но остаются видимыми */
+    body.drawing-pass-through #board-canvas {
+      z-index: 5 !important;
+      pointer-events: auto !important;
+      background: transparent !important;
+    }
+
+    body.drawing-pass-through #objects-layer {
+      z-index: 12 !important;
+      opacity: 1 !important;
+      visibility: visible !important;
+      display: block !important;
+      pointer-events: none !important;
+    }
+
+    body.drawing-pass-through #objects-layer .board-object {
+      opacity: 1 !important;
+      visibility: visible !important;
+      display: block !important;
+      pointer-events: none !important;
+    }
+
+    body.drawing-pass-through #objects-layer,
+    body.drawing-pass-through #objects-layer * {
+      pointer-events: none !important;
+    }
+
+    #overlay-strokes-canvas {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      pointer-events: none !important;
+      z-index: 28 !important;
+    }
+
+    body.drawing-pass-through #objects-layer,
+    body.drawing-pass-through #objects-layer * {
+      pointer-events: none !important;
+    }
+
+    #active-ink-badge {
+      position: fixed;
+      top: 4.5rem;
+      right: 0.75rem;
+      z-index: 35;
+      pointer-events: none;
+      display: none;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.35rem 0.65rem;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #0f172a;
+    }
+
+    #active-ink-badge.visible {
+      display: inline-flex;
+    }
+
+    .board-object {
+      position: absolute;
+      border-radius: 16px;
+      pointer-events: auto;
+    }
+
+    .drag-bar {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 36px;
+      height: 12px;
+      border-radius: 9999px;
+      background: #2563eb;
+      border: 1.5px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22);
+      cursor: grab;
+      touch-action: none;
+      z-index: 5;
+    }
+
+    .drag-bar:active {
+      cursor: grabbing;
+    }
+
+    .board-editable {
+      width: 100%;
+      height: 100%;
+      border: none;
+      outline: none;
+      background: transparent;
+      border-radius: 16px;
+      resize: none;
+      line-height: 1.35;
+      font-size: 16px;
+      user-select: text;
+      -webkit-user-select: text;
+      touch-action: auto;
+    }
+
+    .board-table {
+      width: 100%;
+      height: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      border-radius: 14px;
+      overflow: hidden;
+      table-layout: fixed;
+    }
+
+    .board-table td {
+      border-right: 1px solid currentColor;
+      border-bottom: 1px solid currentColor;
+      padding: 0;
+      vertical-align: middle;
+    }
+
+    .board-table tr td:last-child {
+      border-right: none;
+    }
+
+    .board-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .board-table td input {
+      width: 100%;
+      height: 100%;
+      border: none;
+      outline: none;
+      background: transparent;
+      text-align: center;
+      padding: 2px 4px;
+      font-size: 16px;
+      user-select: text;
+      -webkit-user-select: text;
+      touch-action: auto;
+    }
+
+    .resize-handle {
+      position: absolute;
+      right: -6px;
+      bottom: -6px;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #2563eb;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+      cursor: nwse-resize;
+      touch-action: none;
+    }
+
+    @media (max-width: 768px) {
+      .side-rail-btn {
+        width: 1.75rem !important;
+        height: 1.75rem !important;
+      }
       .top-inspector-bar {
         top: 2.85rem !important;
         left: 2.85rem !important;
@@ -511,7 +691,6 @@
       const canvas = document.getElementById('board-canvas');
       const ctx = canvas.getContext('2d');
       const objectsLayer = document.getElementById('objects-layer');
-      const appContainer = document.getElementById('app');
       const toastBox = document.getElementById('toast-box');
 
       const SHEET_WIDTH = 794;
@@ -592,13 +771,12 @@
       function screenToWorld(clientX, clientY) {
         const targetEl = overlayStrokeCanvas || canvas;
         const rect = targetEl.getBoundingClientRect();
-        const scaleX = rect.width > 0 ? (targetEl.clientWidth || rect.width) / rect.width : 1;
-        const scaleY = rect.height > 0 ? (targetEl.clientHeight || rect.height) / rect.height : 1;
-        const localX = (clientX - rect.left) * scaleX;
-        const localY = (clientY - rect.top) * scaleY;
+        const vv = window.visualViewport;
+        const vvLeft = vv ? vv.offsetLeft : 0;
+        const vvTop = vv ? vv.offsetTop : 0;
         return {
-          x: (localX - state.cameraX) / state.zoom,
-          y: (localY - state.cameraY) / state.zoom
+          x: (clientX - rect.left + vvLeft - state.cameraX) / state.zoom,
+          y: (clientY - rect.top + vvTop - state.cameraY) / state.zoom
         };
       }
 
@@ -1987,22 +2165,26 @@
       }
 
       function ensureOverlayCanvas() {
-        const rect = canvas.getBoundingClientRect();
-        const viewW = Math.max(1, Math.round(canvas.clientWidth || rect.width || window.innerWidth || 800));
-        const viewH = Math.max(1, Math.round(canvas.clientHeight || rect.height || window.innerHeight || 600));
+        const vv = window.visualViewport;
+        const viewW = Math.max(1, Math.round((vv && vv.width) || window.innerWidth || 800));
+        const viewH = Math.max(1, Math.round((vv && vv.height) || window.innerHeight || 600));
+        const offX = vv ? Math.round(vv.offsetLeft) : 0;
+        const offY = vv ? Math.round(vv.offsetTop) : 0;
         const dpr = window.devicePixelRatio || 1;
 
         if (!overlayStrokeCanvas) {
           overlayStrokeCanvas = document.createElement('canvas');
           overlayStrokeCanvas.id = 'overlay-strokes-canvas';
-          overlayStrokeCanvas.style.position = 'absolute';
-          overlayStrokeCanvas.style.inset = '0';
-          overlayStrokeCanvas.style.width = '100%';
-          overlayStrokeCanvas.style.height = '100%';
+          overlayStrokeCanvas.style.position = 'fixed';
           overlayStrokeCanvas.style.pointerEvents = 'none';
           overlayStrokeCanvas.style.zIndex = '28';
-          (appContainer || document.body).appendChild(overlayStrokeCanvas);
+          document.body.appendChild(overlayStrokeCanvas);
         }
+
+        overlayStrokeCanvas.style.left = `${offX}px`;
+        overlayStrokeCanvas.style.top = `${offY}px`;
+        overlayStrokeCanvas.style.width = `${viewW}px`;
+        overlayStrokeCanvas.style.height = `${viewH}px`;
 
         if (overlayStrokeCanvas.width !== Math.round(viewW * dpr) || overlayStrokeCanvas.height !== Math.round(viewH * dpr)) {
           overlayStrokeCanvas.width = Math.round(viewW * dpr);
@@ -2850,19 +3032,118 @@
         renderAll();
       });
 
-      if (window.visualViewport) {
-        window.visualViewport.addEventListener('resize', () => {
-          if (appContainer && window.visualViewport) {
-            appContainer.style.height = `${Math.round(window.visualViewport.height)}px`;
-            appContainer.style.top = `${Math.round(window.visualViewport.offsetTop)}px`;
+      // === Совместная работа с разных устройств (PeerJS WebRTC + BroadcastChannel) ===
+      const PEER_COLORS = ['#2563eb', '#059669', '#d97706', '#7c3aed', '#e11d48'];
+      const collabClientId = 'u_' + Math.random().toString(36).slice(2, 9);
+      const collabColor = PEER_COLORS[Math.floor(Math.random() * PEER_COLORS.length)];
+      let collabUserName = localStorage.getItem('gn_user_name') || ('Участник ' + Math.floor(10 + Math.random() * 89));
+      let roomCode = '';
+      let isRoomHost = false;
+      let peerInstance = null;
+      const peerConnections = new Map();
+      const connectedMembers = new Map();
+      let localBroadcastChannel = null;
+      let lastCursorSentAt = 0;
+
+      function getOrCreateRoomCode() {
+        const url = new URL(window.location.href);
+        let code = (url.searchParams.get('room') || '').trim().replace(/[^a-zA-Z0-9_-]/g, '');
+        if (!code) {
+          code = 'gn' + Math.random().toString(36).slice(2, 8);
+          url.searchParams.set('room', code);
+          try {
+            window.history.replaceState({}, '', url.toString());
+          } catch (_) {}
+        }
+        return code;
+      }
+
+      function serializePagesForSync() {
+        return state.pages.map((p) => ({
+          strokes: p.strokes || [],
+          objects: (p.objects || []).map((o) => {
+            const copy = { ...o };
+            delete copy._img;
+            return copy;
+          })
+        }));
+      }
+
+      function applyIncomingFullSync(payload) {
+        if (!payload || !Array.isArray(payload.pages) || payload.pages.length === 0) return;
+        state.pages = payload.pages.map((p) => ({
+          strokes: Array.isArray(p.strokes) ? p.strokes : [],
+          objects: Array.isArray(p.objects) ? p.objects : [],
+          history: []
+        }));
+        if (state.currentPageIndex >= state.pages.length) {
+          state.currentPageIndex = state.pages.length - 1;
+        }
+        updatePageIndicator();
+        renderAll();
+      }
+
+      function updateCollabUI() {
+        const statusLine = document.getElementById('collab-status-line');
+        const linkInput = document.getElementById('collab-link-input');
+        const peersList = document.getElementById('collab-peers-list');
+        const btnText = document.getElementById('collab-btn-text');
+        const totalUsers = 1 + connectedMembers.size;
+
+        if (btnText) {
+          btnText.textContent = totalUsers > 1 ? `Онлайн: ${totalUsers}` : 'Совместно';
+        }
+        if (linkInput) {
+          const shareUrl = new URL(window.location.href);
+          shareUrl.searchParams.set('room', roomCode);
+          linkInput.value = shareUrl.toString();
+        }
+        if (statusLine) {
+          statusLine.textContent = `Комната: ${roomCode} • Устройств онлайн: ${totalUsers} / 5`;
+        }
+        if (peersList) {
+          peersList.innerHTML = '';
+          const selfChip = document.createElement('span');
+          selfChip.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold text-white';
+          selfChip.style.backgroundColor = collabColor;
+          selfChip.textContent = `${collabUserName} (вы)`;
+          peersList.appendChild(selfChip);
+
+          connectedMembers.forEach((info) => {
+            const chip = document.createElement('span');
+            chip.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold text-white';
+            chip.style.backgroundColor = info.color || '#059669';
+            chip.textContent = info.name || 'Участник';
+            peersList.appendChild(chip);
+          });
+        }
+      }
+
+      function broadcastCollab(msg, excludePeerId) {
+        const packet = {
+          ...msg,
+          senderId: collabClientId,
+          senderName: collabUserName,
+          senderColor: collabColor
+        };
+        peerConnections.forEach((conn, peerId) => {
+          if (peerId !== excludePeerId && conn && conn.open) {
+            try {
+              conn.send(packet);
+            } catch (_) {}
           }
-          renderAll();
         });
-        window.visualViewport.addEventListener('scroll', () => {
-          if (appContainer && window.visualViewport) {
-            appContainer.style.top = `${Math.round(window.visualViewport.offsetTop)}px`;
-          }
-          renderAll();
+        if (localBroadcastChannel) {
+          try {
+            localBroadcastChannel.postMessage(packet);
+          } catch (_) {}
+        }
+      }
+
+      function broadcastFullSync() {
+        broadcastCollab({
+          type: 'full_sync',
+          pages: serializePagesForSync()
         });
       }
 
