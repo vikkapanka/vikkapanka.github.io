@@ -14,13 +14,23 @@
   <link href="https://fonts.googleapis.com/css2?family=Ambidexter&family=Didact+Gothic&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Caveat:wght@500;700&family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=Oranienbaum&family=Ponimar&family=STIX+Two+Text:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <style>
     :root {
       --glass-bg: rgba(255, 255, 255, 0.72);
-      --glass-bg-strong: rgba(255, 255, 255, 0.88);
-      --glass-border: rgba(255, 255, 255, 0.78);
-      --glass-shadow: 0 12px 32px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.85);
-      --glass-blur: blur(18px) saturate(160%);
+      --glass-bg-strong: rgba(255, 255, 255, 0.9);
+      --glass-border: rgba(255, 255, 255, 0.75);
+      --glass-shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
+      --glass-blur: blur(14px);
+    }
+
+    .tool-btn.active,
+    .panel-toggle-active {
+      background: #2563eb !important;
+      color: #ffffff !important;
+      border-color: #1d4ed8 !important;
+      box-shadow: 0 0 0 2.5px rgba(37, 99, 235, 0.28), 0 6px 16px rgba(37, 99, 235, 0.35) !important;
+      transform: translateY(-0.5px);
     }
 
     body.lite-mode {
@@ -244,14 +254,6 @@
     }
 
     @media (max-width: 768px) {
-      .side-rail {
-        width: 2.25rem !important;
-        top: 5.2rem !important;
-        bottom: 2.75rem !important;
-        left: 0.35rem !important;
-        padding-top: 0.2rem !important;
-        padding-bottom: 0.2rem !important;
-      }
       .side-rail-btn {
         width: 1.75rem !important;
         height: 1.75rem !important;
@@ -274,12 +276,6 @@
         max-height: 55vh !important;
         padding: 0.55rem !important;
       }
-    }
-
-    .tool-btn.active {
-      background: #2563eb !important;
-      color: #ffffff !important;
-      box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
     }
 
     input[type="range"] {
@@ -366,93 +362,104 @@
           <svg class="w-3 h-3 sm:w-3.5 sm:h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2" /><polyline points="2 17 12 22 22 17" /><polyline points="2 12 12 17 22 12" /></svg>
           <span id="glass-mode-text">Стекло</span>
         </button>
+        <button id="collab-toggle-btn" type="button" title="Совместный доступ с разных устройств" class="px-1.5 py-0.5 sm:px-2 sm:py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] sm:text-[11px] font-medium flex items-center gap-1">
+          <span id="collab-dot" class="w-2 h-2 rounded-full bg-white/90 inline-block"></span>
+          <span id="collab-btn-text">Совместно</span>
+        </button>
       </div>
     </header>
 
-    <!-- Левая вертикальная панель инструментов -->
-    <aside class="side-rail fixed left-1.5 sm:left-2.5 top-20 sm:top-20 bottom-11 sm:bottom-12 z-30 w-10 sm:w-11 py-1 rounded-xl liquid-glass flex flex-col items-center justify-between overflow-y-auto">
-      <div class="flex flex-col items-center gap-0.5 sm:gap-1">
-        <button data-tool="select" type="button" title="Выделение и перетаскивание" class="tool-btn side-rail-btn active w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-white/80 shrink-0">
-          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 3 7.07 16.97 2.51-7.39 7.39-2.51L3 3z" /><path d="m13 13 6 6" /></svg>
-        </button>
-        <button data-tool="pan" type="button" title="Двигать лист" class="tool-btn side-rail-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-white/80 shrink-0">
-          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0" /><path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2" /><path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8" /><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" /></svg>
-        </button>
-        <button data-tool="pen" type="button" title="Векторная ручка" class="tool-btn side-rail-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-white/80 shrink-0">
-          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19l7-7 3 3-7 7-3-3z" /><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" /><path d="m2 2 7.586 7.586" /><circle cx="11" cy="11" r="2" /></svg>
-        </button>
-        <button data-tool="marker" type="button" title="Маркер" class="tool-btn side-rail-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-white/80 shrink-0">
-          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 11-6 6v3h3l6-6" /><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4" /></svg>
-        </button>
-        <button data-tool="eraser" type="button" title="Стёрка" class="tool-btn side-rail-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-white/80 shrink-0">
-          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21" /><path d="M22 21H7" /><path d="m5 11 9 9" /></svg>
-        </button>
-        <button data-tool="lasso" type="button" title="Лассо" class="tool-btn side-rail-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-white/80 shrink-0">
-          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 22a5 5 0 0 1-2-4" /><path d="M3.3 14A6.8 6.8 0 0 1 2 10c0-4.4 4.5-8 10-8s10 3.6 10 8-4.5 8-10 8a12 12 0 0 1-3-.4" /><circle cx="5" cy="16" r="2" /></svg>
-        </button>
-        <button data-tool="pointer" type="button" title="Указка" class="tool-btn side-rail-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-white/80 shrink-0">
-          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3" /><path d="M12 2v3" /><path d="M12 19v3" /><path d="M2 12h3" /><path d="M19 12h3" /></svg>
-        </button>
-      </div>
+    <!-- Левая панель инструментов -->
+    <aside class="fixed left-1.5 sm:left-2.5 top-12 sm:top-14 z-30 flex flex-col items-center gap-1 p-1 sm:p-1.5 rounded-2xl liquid-glass max-h-[calc(100vh-4rem)] overflow-y-auto">
+      <button type="button" data-tool="select" title="Выбор и перемещение" class="tool-btn active side-rail-btn w-8 h-8 rounded-xl bg-white/80 hover:bg-white text-slate-700 flex items-center justify-center">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z" /></svg>
+      </button>
+      <button type="button" data-tool="pan" title="Перемещать лист (или правая кнопка мыши)" class="tool-btn side-rail-btn w-8 h-8 rounded-xl bg-white/80 hover:bg-white text-slate-700 flex items-center justify-center">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 11V6a2 2 0 0 0-4 0v5" /><path d="M14 10V4a2 2 0 0 0-4 0v6" /><path d="M10 10.5V6a2 2 0 0 0-4 0v8" /><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" /></svg>
+      </button>
+      <button type="button" data-tool="pen" title="Ручка (Shift — ровная линия)" class="tool-btn side-rail-btn w-8 h-8 rounded-xl bg-white/80 hover:bg-white text-slate-700 flex items-center justify-center">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19l7-7 3 3-7 7-3-3z" /><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" /></svg>
+      </button>
+      <button type="button" data-tool="marker" title="Маркер" class="tool-btn side-rail-btn w-8 h-8 rounded-xl bg-white/80 hover:bg-white text-slate-700 flex items-center justify-center">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 11-6 6v3h9l3-3" /><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4" /></svg>
+      </button>
+      <button type="button" data-tool="eraser" title="Ластик" class="tool-btn side-rail-btn w-8 h-8 rounded-xl bg-white/80 hover:bg-white text-slate-700 flex items-center justify-center">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21" /><path d="M22 21H7" /></svg>
+      </button>
+      <button type="button" data-tool="lasso" title="Лассо (обвести и перенести)" class="tool-btn side-rail-btn w-8 h-8 rounded-xl bg-white/80 hover:bg-white text-slate-700 flex items-center justify-center">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 22a5 5 0 0 1-2-4" /><path d="M3.3 14A6.8 6.8 0 0 1 2 10c0-4.4 4.5-8 10-8s10 3.6 10 8-4.5 8-10 8a12 12 0 0 1-5-1" /><circle cx="5" cy="18" r="2" /></svg>
+      </button>
+      <button type="button" data-tool="pointer" title="Указка" class="tool-btn side-rail-btn w-8 h-8 rounded-xl bg-white/80 hover:bg-white text-rose-600 flex items-center justify-center">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" /></svg>
+      </button>
 
-      <div class="w-5 h-px bg-slate-300/70 my-0.5 shrink-0"></div>
+      <div class="w-5 h-px bg-slate-300/80 my-0.5"></div>
 
-      <div class="flex flex-col items-center gap-0.5 sm:gap-1">
-        <button id="add-text-btn" type="button" title="Добавить текстовое окошко" class="side-rail-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-white/80 shrink-0">
-          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 7 4 4 20 4 20 7" /><line x1="9" y1="20" x2="15" y2="20" /><line x1="12" y1="4" x2="12" y2="20" /></svg>
-        </button>
-        <button id="toggle-shapes-btn" type="button" title="Фигуры, линии и стереометрия" class="side-rail-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-white/80 shrink-0">
-          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 20h20L12 3z" /></svg>
-        </button>
-        <button id="toggle-table-btn" type="button" title="Добавить таблицу" class="side-rail-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-white/80 shrink-0">
-          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M3 9h18" /><path d="M3 15h18" /><path d="M12 3v18" /></svg>
-        </button>
-        <button id="add-sticky-btn" type="button" title="Стикер-бумажка" class="side-rail-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-white/80 shrink-0">
-          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15.5 3H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z" /><polyline points="14 3 14 9 20 9" /></svg>
-        </button>
-        <label title="Добавить фото" class="side-rail-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-white/80 cursor-pointer shrink-0">
-          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2" ry="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /></svg>
-          <input id="photo-input" type="file" accept="image/*" class="hidden" />
-        </label>
-        <button id="toggle-formula-btn" type="button" title="Формулы" class="side-rail-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-white/80 shrink-0">
-          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 7c0-1.7-1.3-3-3-3h-2c-1.7 0-3 1.3-3 3v10c0 1.7-1.3 3-3 3H6" /><path d="M8 12h8" /></svg>
-        </button>
-        <button id="toggle-paper-btn" type="button" title="Бумага и сетка" class="side-rail-btn w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-white/80 shrink-0">
-          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M3 9h18" /><path d="M3 15h18" /><path d="M9 3v18" /><path d="M15 3v18" /></svg>
-        </button>
-      </div>
+      <button id="toggle-shapes-btn" type="button" title="Фигуры и стереометрия" class="side-rail-btn w-8 h-8 rounded-xl bg-white/80 hover:bg-blue-50 text-slate-700 flex items-center justify-center">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 22 20 2 20" /></svg>
+      </button>
+      <button id="add-text-btn" type="button" title="Текстовое поле" class="side-rail-btn w-8 h-8 rounded-xl bg-white/80 hover:bg-blue-50 text-slate-700 font-bold text-xs flex items-center justify-center">T</button>
+      <button id="add-sticky-btn" type="button" title="Стикер" class="side-rail-btn w-8 h-8 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 flex items-center justify-center">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15.5 3H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z" /><polyline points="15 3 15 9 21 9" /></svg>
+      </button>
+      <button id="toggle-table-btn" type="button" title="Таблица" class="side-rail-btn w-8 h-8 rounded-xl bg-white/80 hover:bg-blue-50 text-slate-700 flex items-center justify-center">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" /><line x1="3" y1="9" x2="21" y2="9" /><line x1="3" y1="15" x2="21" y2="15" /><line x1="9" y1="3" x2="9" y2="21" /><line x1="15" y1="3" x2="15" y2="21" /></svg>
+      </button>
+      <button id="toggle-formula-btn" type="button" title="Формула" class="side-rail-btn w-8 h-8 rounded-xl bg-white/80 hover:bg-blue-50 text-slate-700 font-serif font-bold text-xs flex items-center justify-center">fx</button>
+      <label title="Вставить фото" class="side-rail-btn w-8 h-8 rounded-xl bg-white/80 hover:bg-blue-50 text-slate-700 flex items-center justify-center cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" /></svg>
+        <input id="photo-input" type="file" accept="image/*" class="hidden" />
+      </label>
+      <button id="toggle-paper-btn" type="button" title="Сетка и цвет листа А4" class="side-rail-btn w-8 h-8 rounded-xl bg-white/80 hover:bg-blue-50 text-slate-700 flex items-center justify-center">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z" /><path d="M4 10h16M10 4v16" /></svg>
+      </button>
     </aside>
 
-    <!-- Верхний инспектор цвета, толщины, шрифта и цвета окошка -->
-    <div id="top-inspector" class="top-inspector-bar fixed top-11 sm:top-12 left-12 sm:left-14 right-2 sm:right-auto z-20 px-2 py-1 rounded-xl liquid-glass flex flex-nowrap items-center gap-1.5 sm:gap-2.5 text-[10px] sm:text-[11px] overflow-x-auto">
+    <!-- Верхняя мини-панель цвета, толщины и шрифта -->
+    <div class="top-inspector-bar fixed left-14 sm:left-16 top-12 sm:top-14 z-30 flex items-center gap-2 px-2.5 py-1 rounded-2xl liquid-glass text-xs">
+      <input id="color-picker" type="color" value="#1e293b" title="Цвет" class="w-6 h-6 rounded-lg cursor-pointer border-0 bg-transparent shrink-0" />
       <div class="flex items-center gap-1 shrink-0">
-        <input id="color-picker" type="color" value="#1e293b" title="Цвет" class="w-4 h-4 sm:w-5 sm:h-5 rounded cursor-pointer border-0 bg-transparent" />
+        <input id="width-slider" type="range" min="1" max="16" value="3" class="w-16 sm:w-20" />
+        <span id="width-val" class="font-semibold text-slate-700 w-4 text-center">3</span>
       </div>
+      <select id="font-family-select" class="px-1.5 py-0.5 rounded-lg bg-white/80 border border-slate-200 text-slate-700 text-[11px] outline-none">
+        <option value="'Didact Gothic', sans-serif">Didact Gothic</option>
+        <option value="'Inter', sans-serif">Inter</option>
+        <option value="'Caveat', cursive">Рукописный</option>
+        <option value="'STIX Two Text', serif">Математический</option>
+        <option value="'JetBrains Mono', monospace">Моноширинный</option>
+      </select>
+      <input id="box-bg-color-input" type="color" value="#ffffff" title="Цвет фона блока" class="w-5 h-5 rounded cursor-pointer border-0 bg-transparent shrink-0" />
+      <button id="box-bg-transparent-btn" type="button" title="Прозрачный фон текста" class="px-1.5 py-0.5 rounded-lg bg-white/80 hover:bg-white border border-slate-200 text-[10px] font-medium text-slate-700 shrink-0">Прозр.</button>
+    </div>
 
-      <div class="flex items-center gap-1 shrink-0">
-        <input id="width-slider" type="range" min="1" max="24" value="3" title="Толщина" class="w-12 sm:w-16 h-1.5" />
-        <span id="width-val" class="text-slate-700 font-semibold w-3.5 text-right">3</span>
+    <!-- Панель совместной работы с разных устройств -->
+    <div id="collab-panel" class="floating-panel hidden fixed right-2 sm:right-3 top-12 sm:top-14 z-40 w-80 p-3.5 rounded-2xl liquid-glass-strong space-y-2.5 text-xs">
+      <div class="flex items-center justify-between">
+        <span class="font-bold text-slate-800">Совместная доска (до 5 устройств)</span>
+        <button type="button" data-close-panel="collab-panel" class="text-slate-500 hover:text-slate-800 px-1.5">✕</button>
       </div>
-
-      <div class="flex items-center gap-1 shrink-0">
-        <select id="font-family-select" title="Шрифт" class="px-1.5 py-0.5 rounded-md bg-white/80 border border-white text-slate-800 text-[10px] sm:text-[11px] outline-none max-w-[100px] sm:max-w-[130px]">
-          <option value="'Didact Gothic', sans-serif">Didact Gothic</option>
-          <option value="'Ambidexter', cursive, sans-serif">Ambidexter</option>
-          <option value="'Old Standard TT', serif">Old Standard TT</option>
-          <option value="'Oranienbaum', serif">Oranienbaum</option>
-          <option value="'Ponimar', serif">Ponimar</option>
-          <option value="'Times New Roman', Times, serif">Times New Roman</option>
-          <option value="'STIX Two Text', 'Playfair Display', serif">Математический</option>
-          <option value="'Inter', sans-serif">Inter</option>
-          <option value="'Caveat', cursive, sans-serif">Caveat</option>
-          <option value="'Playfair Display', serif">Playfair Display</option>
-          <option value="'JetBrains Mono', monospace">JetBrains Mono</option>
-        </select>
+      <div id="collab-status-line" class="text-[11px] text-slate-600 bg-white/75 px-2.5 py-1.5 rounded-xl border border-slate-200/80">
+        Подключение комнаты...
       </div>
-
-      <div class="flex items-center gap-1 shrink-0">
-        <input id="box-bg-color-input" type="color" value="#ffffff" title="Цвет окошка" class="w-4 h-4 sm:w-5 sm:h-5 rounded cursor-pointer border-0 bg-transparent" />
-        <button id="box-bg-transparent-btn" type="button" class="px-1 py-0.5 rounded bg-white/80 hover:bg-white border border-white text-[10px] text-slate-700">Прозр.</button>
+      <div class="space-y-1">
+        <label class="text-[11px] font-medium text-slate-600">Ваше имя на доске:</label>
+        <input id="collab-name-input" type="text" maxlength="20" class="w-full px-2.5 py-1.5 rounded-xl bg-white/90 border border-slate-200 text-slate-800 text-xs outline-none" placeholder="Участник" />
+      </div>
+      <div class="space-y-1">
+        <label class="text-[11px] font-medium text-slate-600">Ссылка для подключения с другого устройства:</label>
+        <div class="flex items-center gap-1.5">
+          <input id="collab-link-input" type="text" readonly class="flex-1 px-2 py-1.5 rounded-xl bg-white/90 border border-slate-200 text-[11px] text-slate-700 outline-none" />
+          <button id="collab-copy-btn" type="button" class="px-2.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shrink-0">Копия</button>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <input id="collab-join-code-input" type="text" placeholder="Код комнаты (если вводите вручную)" class="flex-1 px-2.5 py-1.5 rounded-xl bg-white/90 border border-slate-200 text-[11px] text-slate-800 outline-none" />
+        <button id="collab-join-btn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-semibold shrink-0">Войти</button>
+      </div>
+      <div class="pt-1 border-t border-slate-200/70">
+        <div class="text-[11px] font-medium text-slate-600 mb-1">Участники в комнате:</div>
+        <div id="collab-peers-list" class="flex flex-wrap gap-1.5"></div>
       </div>
     </div>
 
@@ -688,6 +695,11 @@
 
       const SHEET_WIDTH = 794;
       const SHEET_HEIGHT = 1123;
+      const SHEET_GAP = 48;
+
+      function getSheetOffsetX(pageIndex) {
+        return pageIndex * (SHEET_WIDTH + SHEET_GAP);
+      }
 
       const state = {
         tool: 'select',
@@ -757,7 +769,8 @@
       }
 
       function screenToWorld(clientX, clientY) {
-        const rect = canvas.getBoundingClientRect();
+        const targetEl = overlayStrokeCanvas || canvas;
+        const rect = targetEl.getBoundingClientRect();
         return {
           x: (clientX - rect.left - state.cameraX) / state.zoom,
           y: (clientY - rect.top - state.cameraY) / state.zoom
@@ -783,6 +796,22 @@
           `${state.currentPageIndex + 1} / ${state.pages.length}`;
       }
 
+      function focusCameraOnPage(pageIndex) {
+        const rect = canvas.getBoundingClientRect();
+        const rawW = rect.width || window.innerWidth || 800;
+        const rawH = rect.height || window.innerHeight || 600;
+        const isCompact = window.innerWidth <= 768;
+        const leftPad = isCompact ? 54 : 84;
+        const topPad = isCompact ? 102 : 120;
+        const rightPad = 24;
+        const bottomPad = 56;
+        const availW = Math.max(220, rawW - leftPad - rightPad);
+        const availH = Math.max(200, rawH - topPad - bottomPad);
+        const sheetX = getSheetOffsetX(pageIndex);
+        state.cameraX = Math.round(leftPad + (availW - SHEET_WIDTH * state.zoom) / 2 - sheetX * state.zoom);
+        state.cameraY = Math.round(topPad + (availH - SHEET_HEIGHT * state.zoom) / 2);
+      }
+
       function updateActiveInkBadge() {
         const badge = document.getElementById('active-ink-badge');
         const dot = document.getElementById('active-ink-dot');
@@ -806,20 +835,81 @@
       function setTool(nextTool) {
         state.tool = nextTool;
         document.querySelectorAll('.tool-btn').forEach((btn) => {
-          btn.classList.toggle('active', btn.dataset.tool === nextTool);
+          const isActive = btn.dataset.tool === nextTool;
+          btn.classList.toggle('active', isActive);
+          btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
         });
         const isDrawingTool = ['pen', 'marker', 'eraser', 'lasso', 'pointer'].includes(nextTool);
         document.body.classList.toggle('drawing-pass-through', isDrawingTool);
-        if (isDrawingTool && document.activeElement && (document.activeElement.tagName === 'TEXTAREA' || document.activeElement.tagName === 'INPUT')) {
-          document.activeElement.blur();
-        }
+        canvas.style.cursor = nextTool === 'pan' ? 'grab' : isDrawingTool ? 'crosshair' : 'default';
         updateActiveInkBadge();
-        canvas.style.cursor =
-          nextTool === 'pan' ? 'grab' : nextTool === 'select' ? 'default' : 'crosshair';
       }
 
       document.querySelectorAll('.tool-btn').forEach((btn) => {
         btn.addEventListener('click', () => setTool(btn.dataset.tool));
+      });
+
+      function updatePanelToggleHighlights() {
+        const map = [
+          ['toggle-shapes-btn', 'shapes-panel'],
+          ['toggle-table-btn', 'table-panel'],
+          ['toggle-formula-btn', 'formula-panel'],
+          ['toggle-paper-btn', 'paper-panel']
+        ];
+        map.forEach(([btnId, panelId]) => {
+          const btn = document.getElementById(btnId);
+          const panel = document.getElementById(panelId);
+          if (btn && panel) {
+            btn.classList.toggle('panel-toggle-active', !panel.classList.contains('hidden'));
+          }
+        });
+      }
+
+      function closeAllPanels() {
+        ['shapes-panel', 'table-panel', 'formula-panel', 'paper-panel', 'collab-panel'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.classList.add('hidden');
+        });
+        updatePanelToggleHighlights();
+      }
+
+      document.querySelectorAll('[data-close-panel]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.getElementById(btn.dataset.closePanel).classList.add('hidden');
+          updatePanelToggleHighlights();
+        });
+      });
+
+      document.getElementById('toggle-shapes-btn').addEventListener('click', () => {
+        const el = document.getElementById('shapes-panel');
+        const wasHidden = el.classList.contains('hidden');
+        closeAllPanels();
+        if (wasHidden) el.classList.remove('hidden');
+        updatePanelToggleHighlights();
+      });
+
+      document.getElementById('toggle-table-btn').addEventListener('click', () => {
+        const el = document.getElementById('table-panel');
+        const wasHidden = el.classList.contains('hidden');
+        closeAllPanels();
+        if (wasHidden) el.classList.remove('hidden');
+        updatePanelToggleHighlights();
+      });
+
+      document.getElementById('toggle-formula-btn').addEventListener('click', () => {
+        const el = document.getElementById('formula-panel');
+        const wasHidden = el.classList.contains('hidden');
+        closeAllPanels();
+        if (wasHidden) el.classList.remove('hidden');
+        updatePanelToggleHighlights();
+      });
+
+      document.getElementById('toggle-paper-btn').addEventListener('click', () => {
+        const el = document.getElementById('paper-panel');
+        const wasHidden = el.classList.contains('hidden');
+        closeAllPanels();
+        if (wasHidden) el.classList.remove('hidden');
+        updatePanelToggleHighlights();
       });
 
       document.getElementById('color-picker').addEventListener('input', (e) => {
@@ -857,46 +947,6 @@
         page.objects.filter((o) => o.selected && o.type === 'text').forEach((o) => (o.bgColor = 'transparent'));
         renderAll();
         showToast('Фон текстового окошка прозрачный');
-      });
-
-      function closeAllPanels() {
-        ['shapes-panel', 'table-panel', 'formula-panel', 'paper-panel'].forEach((id) => {
-          document.getElementById(id).classList.add('hidden');
-        });
-      }
-
-      document.querySelectorAll('[data-close-panel]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          document.getElementById(btn.dataset.closePanel).classList.add('hidden');
-        });
-      });
-
-      document.getElementById('toggle-shapes-btn').addEventListener('click', () => {
-        const el = document.getElementById('shapes-panel');
-        const wasHidden = el.classList.contains('hidden');
-        closeAllPanels();
-        if (wasHidden) el.classList.remove('hidden');
-      });
-
-      document.getElementById('toggle-table-btn').addEventListener('click', () => {
-        const el = document.getElementById('table-panel');
-        const wasHidden = el.classList.contains('hidden');
-        closeAllPanels();
-        if (wasHidden) el.classList.remove('hidden');
-      });
-
-      document.getElementById('toggle-formula-btn').addEventListener('click', () => {
-        const el = document.getElementById('formula-panel');
-        const wasHidden = el.classList.contains('hidden');
-        closeAllPanels();
-        if (wasHidden) el.classList.remove('hidden');
-      });
-
-      document.getElementById('toggle-paper-btn').addEventListener('click', () => {
-        const el = document.getElementById('paper-panel');
-        const wasHidden = el.classList.contains('hidden');
-        closeAllPanels();
-        if (wasHidden) el.classList.remove('hidden');
       });
 
       document.querySelectorAll('.shape-btn').forEach((btn) => {
@@ -955,11 +1005,13 @@
         pushHistory(page);
         clearSelections();
         const center = screenToWorld(window.innerWidth * 0.5, window.innerHeight * 0.5);
+        const sheetMinX = getSheetOffsetX(state.currentPageIndex) + 80;
+        const sheetMaxX = getSheetOffsetX(state.currentPageIndex) + SHEET_WIDTH - 80;
         const shape = {
           id: 'shp_' + Date.now(),
           kind: 'shape',
           shapeType: state.shapeType,
-          x: Math.max(80, Math.min(SHEET_WIDTH - 80, Math.round(center.x))),
+          x: Math.max(sheetMinX, Math.min(sheetMaxX, Math.round(center.x))),
           y: Math.max(80, Math.min(SHEET_HEIGHT - 80, Math.round(center.y))),
           size: state.shapeSize,
           height: state.shapeHeight,
@@ -1009,11 +1061,13 @@
         const w = Math.min(480, Math.max(140, cols * 84));
         const h = Math.min(420, Math.max(80, rows * 40));
         const centerWorld = screenToWorld(window.innerWidth * 0.5, window.innerHeight * 0.45);
+        const sheetMinX = getSheetOffsetX(state.currentPageIndex) + 24;
+        const sheetMaxX = getSheetOffsetX(state.currentPageIndex) + SHEET_WIDTH - w - 24;
         const id = 'tbl_' + Date.now();
         page.objects.push({
           id,
           type: 'table',
-          x: Math.max(24, Math.min(SHEET_WIDTH - w - 24, Math.round(centerWorld.x - w / 2))),
+          x: Math.max(sheetMinX, Math.min(sheetMaxX, Math.round(centerWorld.x - w / 2))),
           y: Math.max(24, Math.min(SHEET_HEIGHT - h - 24, Math.round(centerWorld.y - h / 2))),
           width: w,
           height: h,
@@ -1036,11 +1090,13 @@
         const page = getCurrentPage();
         pushHistory(page);
         const centerWorld = screenToWorld(window.innerWidth * 0.48, window.innerHeight * 0.42);
+        const sheetMinX = getSheetOffsetX(state.currentPageIndex) + 24;
+        const sheetMaxX = getSheetOffsetX(state.currentPageIndex) + SHEET_WIDTH - 240;
         const id = 'txt_' + Date.now();
         page.objects.push({
           id,
           type: 'text',
-          x: Math.max(24, Math.min(SHEET_WIDTH - 240, Math.round(centerWorld.x - 105))),
+          x: Math.max(sheetMinX, Math.min(sheetMaxX, Math.round(centerWorld.x - 105))),
           y: Math.max(24, Math.min(SHEET_HEIGHT - 110, Math.round(centerWorld.y - 42))),
           width: 216,
           height: 86,
@@ -1063,11 +1119,13 @@
         const page = getCurrentPage();
         pushHistory(page);
         const centerWorld = screenToWorld(window.innerWidth * 0.5, window.innerHeight * 0.45);
+        const sheetMinX = getSheetOffsetX(state.currentPageIndex) + 24;
+        const sheetMaxX = getSheetOffsetX(state.currentPageIndex) + SHEET_WIDTH - 190;
         const id = 'stk_' + Date.now();
         page.objects.push({
           id,
           type: 'sticky',
-          x: Math.max(24, Math.min(SHEET_WIDTH - 190, Math.round(centerWorld.x - 80))),
+          x: Math.max(sheetMinX, Math.min(sheetMaxX, Math.round(centerWorld.x - 80))),
           y: Math.max(24, Math.min(SHEET_HEIGHT - 190, Math.round(centerWorld.y - 80))),
           width: 160,
           height: 160,
@@ -1100,12 +1158,14 @@
             const w = Math.min(maxW, img.width);
             const h = Math.round(w * ratio);
             const centerWorld = screenToWorld(window.innerWidth * 0.5, window.innerHeight * 0.45);
+            const sheetMinX = getSheetOffsetX(state.currentPageIndex) + 20;
+            const sheetMaxX = getSheetOffsetX(state.currentPageIndex) + SHEET_WIDTH - w - 20;
             const id = 'img_' + Date.now();
             page.objects.push({
               id,
               type: 'image',
               src: ev.target.result,
-              x: Math.max(20, Math.min(SHEET_WIDTH - w - 20, Math.round(centerWorld.x - w / 2))),
+              x: Math.max(sheetMinX, Math.min(sheetMaxX, Math.round(centerWorld.x - w / 2))),
               y: Math.max(20, Math.min(SHEET_HEIGHT - h - 20, Math.round(centerWorld.y - h / 2))),
               width: w,
               height: h
@@ -1196,11 +1256,13 @@
         const page = getCurrentPage();
         pushHistory(page);
         const centerWorld = screenToWorld(window.innerWidth * 0.5, window.innerHeight * 0.45);
+        const sheetMinX = getSheetOffsetX(state.currentPageIndex) + 24;
+        const sheetMaxX = getSheetOffsetX(state.currentPageIndex) + SHEET_WIDTH - 240;
         const id = 'frm_' + Date.now();
         page.objects.push({
           id,
           type: 'formula',
-          x: Math.max(24, Math.min(SHEET_WIDTH - 240, Math.round(centerWorld.x - 110))),
+          x: Math.max(sheetMinX, Math.min(sheetMaxX, Math.round(centerWorld.x - 110))),
           y: Math.max(24, Math.min(SHEET_HEIGHT - 80, Math.round(centerWorld.y - 35))),
           width: 220,
           height: 64,
@@ -1247,14 +1309,26 @@
       document.getElementById('add-page-btn').addEventListener('click', () => {
         state.pages.push(createPage());
         state.currentPageIndex = state.pages.length - 1;
+        focusCameraOnPage(state.currentPageIndex);
         updatePageIndicator();
         renderAll();
-        showToast(`Добавлен лист ${state.pages.length}`);
+        broadcastFullSync();
+        showToast(`Добавлен лист ${state.pages.length} рядом`);
       });
 
       document.getElementById('prev-page-btn').addEventListener('click', () => {
         if (state.currentPageIndex > 0) {
           state.currentPageIndex -= 1;
+          focusCameraOnPage(state.currentPageIndex);
+          updatePageIndicator();
+          renderAll();
+        }
+      });
+
+      document.getElementById('next-page-btn').addEventListener('click', () => {
+        if (state.currentPageIndex < state.pages.length - 1) {
+          state.currentPageIndex += 1;
+          focusCameraOnPage(state.currentPageIndex);
           updatePageIndicator();
           renderAll();
         }
@@ -1317,11 +1391,12 @@
             tempCanvas.height = viewport.height;
             await pagePdf.render({ canvasContext: tempCanvas.getContext('2d'), viewport }).promise;
             const newPage = createPage();
+            const offsetX = getSheetOffsetX(p - 1);
             newPage.objects.push({
               id: 'pdf_' + p + '_' + Date.now(),
               type: 'image',
               src: tempCanvas.toDataURL('image/jpeg', 0.85),
-              x: 0,
+              x: offsetX,
               y: 0,
               width: SHEET_WIDTH,
               height: SHEET_HEIGHT
@@ -1331,6 +1406,7 @@
           if (importedPages.length) {
             state.pages = importedPages;
             state.currentPageIndex = 0;
+            focusCameraOnPage(0);
             updatePageIndicator();
             renderAll();
             showToast(`Открыто страниц PDF: ${importedPages.length}`);
@@ -1358,14 +1434,16 @@
         for (let i = 0; i < state.pages.length; i++) {
           if (i > 0) doc.addPage([SHEET_WIDTH, SHEET_HEIGHT], 'portrait');
           state.currentPageIndex = i;
+          const sheetOffsetX = getSheetOffsetX(i);
           const exportCanvas = document.createElement('canvas');
           exportCanvas.width = SHEET_WIDTH * exportScale;
           exportCanvas.height = SHEET_HEIGHT * exportScale;
           const ectx = exportCanvas.getContext('2d');
           ectx.scale(exportScale, exportScale);
+          ectx.translate(-sheetOffsetX, 0);
           ectx.fillStyle = state.bgColor;
-          ectx.fillRect(0, 0, SHEET_WIDTH, SHEET_HEIGHT);
-          drawGridOnContext(ectx);
+          ectx.fillRect(sheetOffsetX, 0, SHEET_WIDTH, SHEET_HEIGHT);
+          drawGridOnContext(ectx, sheetOffsetX);
 
           const page = getCurrentPage();
           page.objects.forEach((obj) => {
@@ -1387,7 +1465,7 @@
         showToast('PDF скачан');
       });
 
-      function drawGridOnContext(targetCtx) {
+      function drawGridOnContext(targetCtx, offsetX = 0) {
         if (state.gridType === 'none' || state.gridSize < 4) return;
         const step = state.gridSize;
         targetCtx.save();
@@ -1399,26 +1477,26 @@
         if (state.gridType === 'grid') {
           targetCtx.beginPath();
           for (let x = 0; x <= SHEET_WIDTH; x += step) {
-            targetCtx.moveTo(x, 0);
-            targetCtx.lineTo(x, SHEET_HEIGHT);
+            targetCtx.moveTo(offsetX + x, 0);
+            targetCtx.lineTo(offsetX + x, SHEET_HEIGHT);
           }
           for (let y = 0; y <= SHEET_HEIGHT; y += step) {
-            targetCtx.moveTo(0, y);
-            targetCtx.lineTo(SHEET_WIDTH, y);
+            targetCtx.moveTo(offsetX, y);
+            targetCtx.lineTo(offsetX + SHEET_WIDTH, y);
           }
           targetCtx.stroke();
         } else if (state.gridType === 'lines') {
           targetCtx.beginPath();
           for (let y = 0; y <= SHEET_HEIGHT; y += step) {
-            targetCtx.moveTo(0, y);
-            targetCtx.lineTo(SHEET_WIDTH, y);
+            targetCtx.moveTo(offsetX, y);
+            targetCtx.lineTo(offsetX + SHEET_WIDTH, y);
           }
           targetCtx.stroke();
         } else if (state.gridType === 'dots') {
           for (let x = step; x < SHEET_WIDTH; x += step) {
             for (let y = step; y < SHEET_HEIGHT; y += step) {
               targetCtx.beginPath();
-              targetCtx.arc(x, y, 1.5, 0, Math.PI * 2);
+              targetCtx.arc(offsetX + x, y, 1.5, 0, Math.PI * 2);
               targetCtx.fill();
             }
           }
@@ -1427,28 +1505,64 @@
       }
 
       function drawArrowLine(targetCtx, x1, y1, x2, y2, doubleHead) {
+        const headLen = 11;
+        const angle = Math.atan2(y2 - y1, x2 - x1);
         targetCtx.beginPath();
         targetCtx.moveTo(x1, y1);
         targetCtx.lineTo(x2, y2);
-        targetCtx.stroke();
-
-        const angle = Math.atan2(y2 - y1, x2 - x1);
-        const headLen = 12;
-        targetCtx.beginPath();
         targetCtx.moveTo(x2, y2);
         targetCtx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
         targetCtx.moveTo(x2, y2);
         targetCtx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
-        targetCtx.stroke();
-
         if (doubleHead) {
-          targetCtx.beginPath();
           targetCtx.moveTo(x1, y1);
           targetCtx.lineTo(x1 + headLen * Math.cos(angle - Math.PI / 6), y1 + headLen * Math.sin(angle - Math.PI / 6));
           targetCtx.moveTo(x1, y1);
           targetCtx.lineTo(x1 + headLen * Math.cos(angle + Math.PI / 6), y1 + headLen * Math.sin(angle + Math.PI / 6));
-          targetCtx.stroke();
         }
+        targetCtx.stroke();
+      }
+
+      function traceSmoothVectorPath(targetCtx, points) {
+        if (!points || points.length === 0) return;
+        targetCtx.beginPath();
+        targetCtx.moveTo(points[0].x, points[0].y);
+        if (points.length === 1) {
+          targetCtx.lineTo(points[0].x + 0.1, points[0].y + 0.1);
+          return;
+        }
+        if (points.length === 2) {
+          targetCtx.lineTo(points[1].x, points[1].y);
+          return;
+        }
+        for (let i = 1; i < points.length - 1; i++) {
+          const midX = (points[i].x + points[i + 1].x) * 0.5;
+          const midY = (points[i].y + points[i + 1].y) * 0.5;
+          targetCtx.quadraticCurveTo(points[i].x, points[i].y, midX, midY);
+        }
+        const last = points[points.length - 1];
+        targetCtx.lineTo(last.x, last.y);
+      }
+
+      function simplifyVectorStroke(points, tolerance = 0.65) {
+        if (!points || points.length <= 2) return points;
+        const result = [points[0]];
+        let prev = points[0];
+        for (let i = 1; i < points.length - 1; i++) {
+          const cur = points[i];
+          const next = points[i + 1];
+          const d1 = Math.hypot(cur.x - prev.x, cur.y - prev.y);
+          if (d1 < tolerance) continue;
+          // Сглаживающее усреднение (фильтр Лапласа для векторной плавности)
+          const smoothPt = {
+            x: prev.x * 0.2 + cur.x * 0.6 + next.x * 0.2,
+            y: prev.y * 0.2 + cur.y * 0.6 + next.y * 0.2
+          };
+          result.push(smoothPt);
+          prev = smoothPt;
+        }
+        result.push(points[points.length - 1]);
+        return result;
       }
 
       function drawStrokeOnContext(targetCtx, s) {
@@ -1463,18 +1577,26 @@
             targetCtx.restore();
             return;
           }
-          targetCtx.globalAlpha = s.isMarker ? 0.35 : 1;
+          const baseAlpha = typeof s.alpha === 'number' ? s.alpha : (s.isMarker ? 0.35 : 1);
+          targetCtx.globalAlpha = baseAlpha;
           targetCtx.lineWidth = s.isMarker ? s.width * 4.5 : s.width;
           if (s.isLasso) {
             targetCtx.setLineDash([6, 4]);
             targetCtx.lineWidth = 2;
             targetCtx.strokeStyle = '#2563eb';
           }
-          targetCtx.beginPath();
-          targetCtx.moveTo(s.points[0].x, s.points[0].y);
-          for (let i = 1; i < s.points.length; i++) {
-            targetCtx.lineTo(s.points[i].x, s.points[i].y);
+
+          if (s.selected && !s.isLasso && !s.isPointer) {
+            targetCtx.save();
+            targetCtx.globalAlpha = 0.35;
+            targetCtx.strokeStyle = '#2563eb';
+            targetCtx.lineWidth = (s.isMarker ? s.width * 4.5 : s.width) + 6;
+            traceSmoothVectorPath(targetCtx, s.points);
+            targetCtx.stroke();
+            targetCtx.restore();
           }
+
+          traceSmoothVectorPath(targetCtx, s.points);
           targetCtx.stroke();
           targetCtx.setLineDash([]);
         } else if (s.kind === 'shape') {
@@ -1802,8 +1924,6 @@
                 const p1 = basePts[i];
                 const p2 = basePts[(i + 1) % sides];
                 const isBackEdge = (p1.depth + p2.depth) * 0.5 < 0;
-                const isBackSide = p1.depth < -rz * 0.35;
-
                 targetCtx.save();
                 if (isBackEdge) targetCtx.setLineDash([4, 4]);
                 targetCtx.beginPath();
@@ -1812,8 +1932,9 @@
                 targetCtx.stroke();
                 targetCtx.restore();
 
+                const isBackApex = p1.depth < -rz * 0.35;
                 targetCtx.save();
-                if (isBackSide) targetCtx.setLineDash([4, 4]);
+                if (isBackApex) targetCtx.setLineDash([4, 4]);
                 targetCtx.beginPath();
                 targetCtx.moveTo(apex.x, apex.y);
                 targetCtx.lineTo(p1.x, p1.y);
@@ -1830,13 +1951,41 @@
             targetCtx.save();
             targetCtx.strokeStyle = '#2563eb';
             targetCtx.lineWidth = 1.5;
-            targetCtx.setLineDash([4, 3]);
+            targetCtx.setLineDash([5, 4]);
             targetCtx.strokeRect(cx - hw - 4, cy - hh - 4, hw * 2 + 8, hh * 2 + 8);
             targetCtx.setLineDash([]);
+
+            // Ручка изменения размера в правом нижнем углу
             targetCtx.fillStyle = '#2563eb';
             targetCtx.beginPath();
             targetCtx.arc(cx + hw, cy + hh, 6, 0, Math.PI * 2);
             targetCtx.fill();
+            targetCtx.strokeStyle = '#ffffff';
+            targetCtx.lineWidth = 1.5;
+            targetCtx.stroke();
+
+            // Ручка вращения сверху над фигурой прямо на листе
+            const rotHandleY = cy - hh - 26;
+            targetCtx.strokeStyle = '#2563eb';
+            targetCtx.lineWidth = 1.5;
+            targetCtx.beginPath();
+            targetCtx.moveTo(cx, cy - hh - 4);
+            targetCtx.lineTo(cx, rotHandleY);
+            targetCtx.stroke();
+
+            targetCtx.fillStyle = '#ffffff';
+            targetCtx.beginPath();
+            targetCtx.arc(cx, rotHandleY, 8, 0, Math.PI * 2);
+            targetCtx.fill();
+            targetCtx.strokeStyle = '#2563eb';
+            targetCtx.lineWidth = 2;
+            targetCtx.stroke();
+
+            // Иконка круговой стрелки внутри ручки вращения
+            targetCtx.beginPath();
+            targetCtx.arc(cx, rotHandleY, 3.8, -Math.PI * 0.75, Math.PI * 0.65);
+            targetCtx.stroke();
+
             targetCtx.restore();
           }
         }
@@ -1848,6 +1997,7 @@
         const viewW = Math.max(1, Math.round(rect.width || window.innerWidth || 800));
         const viewH = Math.max(1, Math.round(rect.height || window.innerHeight || 600));
         const dpr = window.devicePixelRatio || 1;
+
         if (canvas.width !== Math.round(viewW * dpr) || canvas.height !== Math.round(viewH * dpr)) {
           canvas.width = Math.round(viewW * dpr);
           canvas.height = Math.round(viewH * dpr);
@@ -1857,38 +2007,161 @@
         ctx.scale(dpr, dpr);
         ctx.clearRect(0, 0, viewW, viewH);
 
-        // Всегда рисуем рабочий фон вокруг и сам лист А4 с сеткой, чтобы лист не пропадал при выборе инструментов
-        ctx.fillStyle = '#dfe6f2';
-        ctx.fillRect(0, 0, viewW, viewH);
-
-        ctx.save();
         ctx.translate(state.cameraX, state.cameraY);
         ctx.scale(state.zoom, state.zoom);
 
-        ctx.shadowColor = 'rgba(15, 23, 42, 0.18)';
-        ctx.shadowBlur = 24;
-        ctx.shadowOffsetY = 8;
-        ctx.fillStyle = state.bgColor;
-        ctx.fillRect(0, 0, SHEET_WIDTH, SHEET_HEIGHT);
-        ctx.restore();
+        // Отрисовываем все листы А4 рядом друг с другом
+        for (let i = 0; i < state.pages.length; i++) {
+          const offsetX = getSheetOffsetX(i);
+          const isCurrent = i === state.currentPageIndex;
 
-        ctx.save();
-        ctx.translate(state.cameraX, state.cameraY);
-        ctx.scale(state.zoom, state.zoom);
-        ctx.beginPath();
-        ctx.rect(0, 0, SHEET_WIDTH, SHEET_HEIGHT);
-        ctx.clip();
+          ctx.save();
+          ctx.shadowColor = isCurrent ? 'rgba(37, 99, 235, 0.2)' : 'rgba(15, 23, 42, 0.14)';
+          ctx.shadowBlur = isCurrent ? 30 : 22;
+          ctx.shadowOffsetY = 10;
+          ctx.fillStyle = state.bgColor || '#ffffff';
+          ctx.fillRect(offsetX, 0, SHEET_WIDTH, SHEET_HEIGHT);
+          ctx.restore();
 
-        ctx.fillStyle = state.bgColor;
-        ctx.fillRect(0, 0, SHEET_WIDTH, SHEET_HEIGHT);
-        drawGridOnContext(ctx);
+          drawGridOnContext(ctx, offsetX);
+
+          ctx.strokeStyle = isCurrent && state.pages.length > 1 ? '#2563eb' : 'rgba(148, 163, 184, 0.55)';
+          ctx.lineWidth = isCurrent && state.pages.length > 1 ? 2 : 1;
+          ctx.strokeRect(offsetX, 0, SHEET_WIDTH, SHEET_HEIGHT);
+
+          if (state.pages.length > 1) {
+            ctx.save();
+            ctx.fillStyle = isCurrent ? '#2563eb' : '#64748b';
+            ctx.font = '600 13px Inter, sans-serif';
+            ctx.fillText(`Лист ${i + 1}`, offsetX + 10, -10);
+            ctx.restore();
+          }
+        }
+
         ctx.restore();
-        ctx.restore();
+      }
+
+      function getSelectionBounds(page) {
+        let minX = Infinity;
+        let minY = Infinity;
+        let maxX = -Infinity;
+        let maxY = -Infinity;
+        let count = 0;
+
+        page.strokes.forEach((s) => {
+          if (!s.selected) return;
+          count++;
+          if (s.kind === 'shape') {
+            const hw = (s.size || 140) / 2;
+            const hh = (s.height || 120) / 2;
+            minX = Math.min(minX, s.x - hw);
+            minY = Math.min(minY, s.y - hh);
+            maxX = Math.max(maxX, s.x + hw);
+            maxY = Math.max(maxY, s.y + hh);
+          } else if (s.kind === 'freehand' && s.points) {
+            const pad = (s.isMarker ? s.width * 2.25 : s.width * 0.5) + 3;
+            s.points.forEach((p) => {
+              minX = Math.min(minX, p.x - pad);
+              minY = Math.min(minY, p.y - pad);
+              maxX = Math.max(maxX, p.x + pad);
+              maxY = Math.max(maxY, p.y + pad);
+            });
+          }
+        });
+
+        page.objects.forEach((o) => {
+          if (!o.selected) return;
+          count++;
+          minX = Math.min(minX, o.x);
+          minY = Math.min(minY, o.y);
+          maxX = Math.max(maxX, o.x + o.width);
+          maxY = Math.max(maxY, o.y + o.height);
+        });
+
+        if (!count || !isFinite(minX)) return null;
+        return { minX: minX - 6, minY: minY - 6, maxX: maxX + 6, maxY: maxY + 6, count };
       }
 
       // Поверх #objects-layer рисуем штрихи, чтобы они были видны поверх фото, PDF, стикеров, таблиц, формул и текста
       let overlayStrokeCanvas = null;
-      function renderOverlayStrokes() {
+      let lastDrawnPointCount = 0;
+      let fadingPointers = [];
+      let pointerFadeRaf = null;
+      const remoteLiveStrokes = new Map();
+      const remoteCursors = new Map();
+
+      function startPointerFadeLoop() {
+        if (pointerFadeRaf) return;
+        function step() {
+          const now = performance.now();
+          fadingPointers = fadingPointers.filter((fp) => now - fp.endedAt < 3000);
+          renderOverlayStrokes();
+          if (fadingPointers.length > 0) {
+            pointerFadeRaf = requestAnimationFrame(step);
+          } else {
+            pointerFadeRaf = null;
+          }
+        }
+        pointerFadeRaf = requestAnimationFrame(step);
+      }
+
+      function appendActiveStrokeSegment() {
+        if (!activeStroke || !activeStroke.points || activeStroke.points.length < 2) return;
+        if (activeStroke.isLasso || activeStroke.isPointer) {
+          renderOverlayStrokes();
+          return;
+        }
+        const { octx, dpr } = ensureOverlayCanvas();
+        const pts = activeStroke.points;
+        const startIdx = Math.max(1, lastDrawnPointCount - 1);
+        octx.save();
+        octx.scale(dpr, dpr);
+        octx.translate(state.cameraX, state.cameraY);
+        octx.scale(state.zoom, state.zoom);
+        octx.strokeStyle = activeStroke.color || state.color;
+        octx.lineCap = 'round';
+        octx.lineJoin = 'round';
+        octx.globalAlpha = activeStroke.isMarker ? 0.35 : 1;
+        octx.lineWidth = activeStroke.isMarker ? activeStroke.width * 4.5 : activeStroke.width;
+
+        octx.beginPath();
+        if (startIdx === 1) {
+          octx.moveTo(pts[0].x, pts[0].y);
+        } else {
+          const prevMidX = (pts[startIdx - 1].x + pts[startIdx].x) * 0.5;
+          const prevMidY = (pts[startIdx - 1].y + pts[startIdx].y) * 0.5;
+          octx.moveTo(prevMidX, prevMidY);
+        }
+
+        for (let i = startIdx; i < pts.length - 1; i++) {
+          const midX = (pts[i].x + pts[i + 1].x) * 0.5;
+          const midY = (pts[i].y + pts[i + 1].y) * 0.5;
+          octx.quadraticCurveTo(pts[i].x, pts[i].y, midX, midY);
+        }
+        const last = pts[pts.length - 1];
+        octx.lineTo(last.x, last.y);
+        octx.stroke();
+        octx.restore();
+        lastDrawnPointCount = pts.length;
+      }
+
+      function positionObjectElement(box, obj) {
+        if (!box || !obj) return;
+        box.style.left = `${state.cameraX + obj.x * state.zoom}px`;
+        box.style.top = `${state.cameraY + obj.y * state.zoom}px`;
+        box.style.width = `${obj.width * state.zoom}px`;
+        box.style.height = `${obj.height * state.zoom}px`;
+      }
+
+      function syncObjectsPositions() {
+        const page = getCurrentPage();
+        page.objects.forEach((obj) => {
+          const box = objectsLayer.querySelector(`[data-obj-id="${obj.id}"]`);
+          if (box) positionObjectElement(box, obj);
+        });
+      }
+
+      function ensureOverlayCanvas() {
         const viewW = Math.max(1, Math.round(window.innerWidth || 800));
         const viewH = Math.max(1, Math.round(window.innerHeight || 600));
         const dpr = window.devicePixelRatio || 1;
@@ -1908,9 +2181,13 @@
         if (overlayStrokeCanvas.width !== Math.round(viewW * dpr) || overlayStrokeCanvas.height !== Math.round(viewH * dpr)) {
           overlayStrokeCanvas.width = Math.round(viewW * dpr);
           overlayStrokeCanvas.height = Math.round(viewH * dpr);
+          lastDrawnPointCount = 0;
         }
+        return { octx: overlayStrokeCanvas.getContext('2d'), dpr, viewW, viewH };
+      }
 
-        const octx = overlayStrokeCanvas.getContext('2d');
+      function renderOverlayStrokes() {
+        const { octx, dpr, viewW, viewH } = ensureOverlayCanvas();
         octx.save();
         octx.scale(dpr, dpr);
         octx.clearRect(0, 0, viewW, viewH);
@@ -1918,52 +2195,71 @@
         octx.translate(state.cameraX, state.cameraY);
         octx.scale(state.zoom, state.zoom);
 
+        state.pages.forEach((pg) => {
+          pg.strokes.forEach((st) => drawStrokeOnContext(octx, st));
+        });
+
         const page = getCurrentPage();
-        page.strokes.forEach((st) => drawStrokeOnContext(octx, st));
-        if (activeStroke && activeStroke.points && activeStroke.points.length >= 1) {
-          const liveStroke = {
-            ...activeStroke,
-            color: activeStroke.isPointer ? '#ef4444' : state.color,
-            width: Math.max(2, state.strokeWidth),
-            points:
-              activeStroke.points.length === 1
-                ? [activeStroke.points[0], { x: activeStroke.points[0].x + 0.5, y: activeStroke.points[0].y + 0.5 }]
-                : activeStroke.points
-          };
-          drawStrokeOnContext(octx, liveStroke);
+        const selBounds = getSelectionBounds(page);
+        if (selBounds) {
+          octx.save();
+          octx.strokeStyle = '#2563eb';
+          octx.lineWidth = 1.5;
+          octx.setLineDash([6, 4]);
+          octx.strokeRect(
+            selBounds.minX,
+            selBounds.minY,
+            selBounds.maxX - selBounds.minX,
+            selBounds.maxY - selBounds.minY
+          );
+          octx.restore();
         }
+
+        const now = performance.now();
+        fadingPointers.forEach((fp) => {
+          const age = now - fp.endedAt;
+          if (age < 3000) {
+            const alpha = Math.max(0, 1 - age / 3000);
+            drawStrokeOnContext(octx, { ...fp.stroke, alpha });
+          }
+        });
+
+        remoteLiveStrokes.forEach((rst) => {
+          drawStrokeOnContext(octx, rst);
+        });
+
+        if (activeStroke) {
+          drawStrokeOnContext(octx, activeStroke);
+        }
+
+        remoteCursors.forEach((cur) => {
+          if (now - cur.updatedAt > 6000) return;
+          octx.save();
+          octx.fillStyle = cur.color || '#059669';
+          octx.beginPath();
+          octx.arc(cur.x, cur.y, 4.5, 0, Math.PI * 2);
+          octx.fill();
+          octx.font = '600 11px Inter, sans-serif';
+          octx.fillText(cur.name || 'Участник', cur.x + 8, cur.y - 6);
+          octx.restore();
+        });
+
         octx.restore();
       }
 
-      function positionObjectElement(box, obj) {
-        const left = state.cameraX + obj.x * state.zoom;
-        const top = state.cameraY + obj.y * state.zoom;
-        const width = Math.max(48, obj.width * state.zoom);
-        const height = Math.max(32, obj.height * state.zoom);
-        box.style.left = left + 'px';
-        box.style.top = top + 'px';
-        box.style.width = width + 'px';
-        box.style.height = height + 'px';
-      }
-
-      function syncObjectsPositions() {
-        const page = getCurrentPage();
-        page.objects.forEach((obj) => {
-          const box = objectsLayer.querySelector(`[data-obj-id="${obj.id}"]`);
-          if (box) positionObjectElement(box, obj);
-        });
-      }
-
       function renderObjects() {
-        const page = getCurrentPage();
-        const existingIds = new Set(page.objects.map((o) => o.id));
+        const allObjects = [];
+        state.pages.forEach((pg, pgIdx) => {
+          pg.objects.forEach((o) => allObjects.push({ obj: o, pageIndex: pgIdx }));
+        });
+        const existingIds = new Set(allObjects.map((item) => item.obj.id));
         Array.from(objectsLayer.children).forEach((child) => {
           if (!existingIds.has(child.dataset.objId)) {
             child.remove();
           }
         });
 
-        page.objects.forEach((obj, objIndex) => {
+        allObjects.forEach(({ obj }, objIndex) => {
           let box = objectsLayer.querySelector(`[data-obj-id="${obj.id}"]`);
           const isNew = !box;
           if (isNew) {
@@ -2218,13 +2514,20 @@
       let draggingShape = null;
       let draggingGroup = null;
       let resizingShape = null;
+      let rotatingShape = null;
       let moveRafId = null;
       let pendingMoveEvent = null;
 
       function hitTestShapeHandle(worldPt, shape) {
         const hw = (shape.size || 140) / 2;
         const hh = (shape.height || 120) / 2;
-        return Math.hypot(worldPt.x - (shape.x + hw), worldPt.y - (shape.y + hh)) <= 14;
+        return Math.hypot(worldPt.x - (shape.x + hw), worldPt.y - (shape.y + hh)) <= 16;
+      }
+
+      function hitTestShapeRotateHandle(worldPt, shape) {
+        const hh = (shape.height || 120) / 2;
+        const rotHandleY = shape.y - hh - 26;
+        return Math.hypot(worldPt.x - shape.x, worldPt.y - rotHandleY) <= 18;
       }
 
       function hitTestShapeBody(worldPt, shape) {
@@ -2277,8 +2580,22 @@
 
       canvas.addEventListener('pointerdown', (e) => {
         shiftKeyDown = e.shiftKey;
-        const page = getCurrentPage();
         const worldPt = screenToWorld(e.clientX, e.clientY);
+
+        // Определяем, по какому листу из расположенных рядом кликнул пользователь
+        if (state.pages.length > 1) {
+          const clickedSheetIdx = Math.floor((worldPt.x + SHEET_GAP * 0.5) / (SHEET_WIDTH + SHEET_GAP));
+          if (
+            clickedSheetIdx >= 0 &&
+            clickedSheetIdx < state.pages.length &&
+            clickedSheetIdx !== state.currentPageIndex
+          ) {
+            state.currentPageIndex = clickedSheetIdx;
+            updatePageIndicator();
+            renderCanvas();
+          }
+        }
+        const page = getCurrentPage();
 
         if (e.button === 2 || state.tool === 'pan') {
           isPanning = true;
@@ -2291,6 +2608,15 @@
 
         if (state.tool === 'select') {
           const selectedShape = [...page.strokes].reverse().find((s) => s.kind === 'shape' && s.selected);
+          if (selectedShape && hitTestShapeRotateHandle(worldPt, selectedShape)) {
+            pushHistory(page);
+            rotatingShape = {
+              shape: selectedShape,
+              startX: worldPt.x,
+              origRotation: selectedShape.rotation || 0
+            };
+            return;
+          }
           if (selectedShape && hitTestShapeHandle(worldPt, selectedShape)) {
             pushHistory(page);
             resizingShape = {
@@ -2309,8 +2635,15 @@
           const hitSelectedStroke = selectedStrokes.some((s) =>
             s.kind === 'shape' ? hitTestShapeBody(worldPt, s) : hitTestFreehandStroke(worldPt, s)
           );
+          const selBounds = getSelectionBounds(page);
+          const hitInsideSelectionBox =
+            selBounds &&
+            worldPt.x >= selBounds.minX &&
+            worldPt.x <= selBounds.maxX &&
+            worldPt.y >= selBounds.minY &&
+            worldPt.y <= selBounds.maxY;
 
-          if (totalSelected > 1 && hitSelectedStroke) {
+          if (totalSelected > 0 && (hitSelectedStroke || hitInsideSelectionBox)) {
             pushHistory(page);
             draggingGroup = {
               startWorld: worldPt,
@@ -2389,12 +2722,74 @@
               { x: worldPt.x + 0.01, y: worldPt.y + 0.01 }
             ]
           };
-          renderOverlayStrokes();
+          lastDrawnPointCount = 0;
+          appendActiveStrokeSegment();
         }
       });
 
+      function handleFreehandMoveEvent(ev) {
+        if (!activeStroke) return;
+        activeStroke.color = activeStroke.isPointer ? '#ef4444' : state.color;
+        activeStroke.width = Math.max(2, state.strokeWidth);
+
+        const coalesced = typeof ev.getCoalescedEvents === 'function' ? ev.getCoalescedEvents() : null;
+        const samples = coalesced && coalesced.length > 0 ? coalesced : [ev];
+        const isStraightMode = Boolean(ev.shiftKey || shiftKeyDown);
+
+        if (isStraightMode && !activeStroke.isLasso && activeStroke.startPoint) {
+          const lastSample = samples[samples.length - 1];
+          const rawWorldPt = screenToWorld(lastSample.clientX, lastSample.clientY);
+          const snapped = snapStraightLine(activeStroke.startPoint, rawWorldPt, true);
+          activeStroke.points = [
+            { x: activeStroke.startPoint.x, y: activeStroke.startPoint.y },
+            snapped
+          ];
+          renderOverlayStrokes();
+          return;
+        }
+
+        let added = false;
+        for (let i = 0; i < samples.length; i++) {
+          const pt = screenToWorld(samples[i].clientX, samples[i].clientY);
+          const lastPt = activeStroke.points[activeStroke.points.length - 1];
+          if (!lastPt || Math.hypot(pt.x - lastPt.x, pt.y - lastPt.y) >= 0.4) {
+            activeStroke.points.push({ x: pt.x, y: pt.y });
+            added = true;
+          }
+        }
+
+        if (added) {
+          broadcastCollab({
+            type: 'live_stroke',
+            pageIndex: state.currentPageIndex,
+            stroke: {
+              kind: 'freehand',
+              isMarker: activeStroke.isMarker,
+              isPointer: activeStroke.isPointer,
+              color: activeStroke.color,
+              width: activeStroke.width,
+              points: activeStroke.points.slice(-80)
+            }
+          });
+          if (activeStroke.isPointer) {
+            renderOverlayStrokes();
+          } else {
+            appendActiveStrokeSegment();
+          }
+        }
+      }
+
       window.addEventListener('pointermove', (e) => {
         shiftKeyDown = e.shiftKey;
+        const cursorPt = screenToWorld(e.clientX, e.clientY);
+        sendCursorThrottled(cursorPt.x, cursorPt.y);
+
+        // Для активного письма на планшете обрабатываем движение сразу без ожидания кадра анимации
+        if (activeStroke && !isPanning && !resizingShape && !rotatingShape && !draggingGroup && !draggingShape) {
+          handleFreehandMoveEvent(e);
+          return;
+        }
+
         pendingMoveEvent = e;
         if (moveRafId) return;
 
@@ -2408,6 +2803,22 @@
             state.cameraY = camStart.y + (ev.clientY - panStart.y);
             renderCanvas();
             syncObjectsPositions();
+            renderOverlayStrokes();
+            return;
+          }
+
+          if (rotatingShape) {
+            const cur = screenToWorld(ev.clientX, ev.clientY);
+            const dx = cur.x - rotatingShape.startX;
+            let nextRot = Math.round(rotatingShape.origRotation + dx * 1.4);
+            while (nextRot > 180) nextRot -= 360;
+            while (nextRot < -180) nextRot += 360;
+            rotatingShape.shape.rotation = nextRot;
+            state.shapeRotation = nextRot;
+            const rotSlider = document.getElementById('shape-rot-slider');
+            const rotVal = document.getElementById('shape-rot-val');
+            if (rotSlider) rotSlider.value = String(nextRot);
+            if (rotVal) rotVal.textContent = `${nextRot}°`;
             renderOverlayStrokes();
             return;
           }
@@ -2452,41 +2863,6 @@
             draggingShape.shape.x = draggingShape.origX + (cur.x - draggingShape.startWorld.x);
             draggingShape.shape.y = draggingShape.origY + (cur.y - draggingShape.startWorld.y);
             renderOverlayStrokes();
-            return;
-          }
-
-          if (activeStroke) {
-            activeStroke.color = activeStroke.isPointer ? '#ef4444' : state.color;
-            activeStroke.width = Math.max(2, state.strokeWidth);
-            const rawWorldPt = screenToWorld(ev.clientX, ev.clientY);
-            const isStraightMode = Boolean(ev.shiftKey || shiftKeyDown);
-            if (isStraightMode && !activeStroke.isLasso && activeStroke.startPoint) {
-              const snapped = snapStraightLine(activeStroke.startPoint, rawWorldPt, true);
-              activeStroke.points = [
-                { x: activeStroke.startPoint.x, y: activeStroke.startPoint.y },
-                snapped
-              ];
-            } else {
-              const lastPt = activeStroke.points[activeStroke.points.length - 1];
-              if (!lastPt || Math.hypot(rawWorldPt.x - lastPt.x, rawWorldPt.y - lastPt.y) >= 0.5) {
-                activeStroke.points.push({ x: rawWorldPt.x, y: rawWorldPt.y });
-              }
-            }
-            renderStrokesOnly();
-            if (activeStroke.isPointer && activeStroke.points.length > 0) {
-              const octx = overlayStrokeCanvas ? overlayStrokeCanvas.getContext('2d') : ctx;
-              const tip = activeStroke.points[activeStroke.points.length - 1];
-              const dpr = window.devicePixelRatio || 1;
-              octx.save();
-              octx.scale(dpr, dpr);
-              const sx = state.cameraX + tip.x * state.zoom;
-              const sy = state.cameraY + tip.y * state.zoom;
-              octx.fillStyle = 'rgba(239, 68, 68, 0.85)';
-              octx.beginPath();
-              octx.arc(sx, sy, 7, 0, Math.PI * 2);
-              octx.fill();
-              octx.restore();
-            }
           }
         });
       });
@@ -2502,9 +2878,34 @@
           panButton = null;
           canvas.style.cursor = state.tool === 'pan' ? 'grab' : 'default';
         }
+        const wasDraggingOrResizing = Boolean(resizingShape || rotatingShape || draggingShape || draggingGroup);
         resizingShape = null;
+        rotatingShape = null;
         draggingShape = null;
         draggingGroup = null;
+
+        if (wasDraggingOrResizing) {
+          // Сохраняем выделение после переноса, чтобы можно было сразу подправить позицию без повторного обведения
+          renderAll();
+          broadcastFullSync();
+          return;
+        }
+
+        if (activeStroke && activeStroke.isPointer && activeStroke.points && activeStroke.points.length >= 1) {
+          broadcastCollab({ type: 'live_stroke_end' });
+          fadingPointers.push({
+            endedAt: performance.now(),
+            stroke: {
+              ...activeStroke,
+              color: '#ef4444',
+              width: Math.max(3, state.strokeWidth),
+              points: activeStroke.points.map((p) => ({ x: p.x, y: p.y }))
+            }
+          });
+          activeStroke = null;
+          startPointerFadeLoop();
+          return;
+        }
 
         if (activeStroke && activeStroke.isLasso) {
           const page = getCurrentPage();
@@ -2530,7 +2931,18 @@
           const page = getCurrentPage();
           activeStroke.color = state.color;
           activeStroke.width = Math.max(2, state.strokeWidth);
+          if (!shiftKeyDown && activeStroke.points.length > 3) {
+            activeStroke.points = simplifyVectorStroke(activeStroke.points, 0.7);
+          }
+          activeStroke.id = 'str_' + collabClientId + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
           page.strokes.push(activeStroke);
+          broadcastCollab({
+            type: 'commit_stroke',
+            pageIndex: state.currentPageIndex,
+            stroke: activeStroke
+          });
+        } else {
+          broadcastCollab({ type: 'live_stroke_end' });
         }
         activeStroke = null;
         renderStrokesOnly();
@@ -2570,6 +2982,7 @@
       }
 
       function centerA4Sheet() {
+        focusCameraOnPage(state.currentPageIndex);
         const rect = canvas.getBoundingClientRect();
         const rawW = rect.width || window.innerWidth || 800;
         const rawH = rect.height || window.innerHeight || 600;
@@ -2582,8 +2995,7 @@
         const availH = Math.max(200, rawH - topPad - bottomPad);
         const fitZoom = Math.min(1, availW / SHEET_WIDTH, availH / SHEET_HEIGHT);
         state.zoom = Math.max(0.3, Number(fitZoom.toFixed(2)));
-        state.cameraX = Math.round(leftPad + (availW - SHEET_WIDTH * state.zoom) / 2);
-        state.cameraY = Math.round(topPad + (availH - SHEET_HEIGHT * state.zoom) / 2);
+        focusCameraOnPage(state.currentPageIndex);
         const zoomBtn = document.getElementById('zoom-reset-btn');
         if (zoomBtn) zoomBtn.textContent = Math.round(state.zoom * 100) + '%';
       }
@@ -2612,12 +3024,350 @@
         renderAll();
       });
 
+      // === Совместная работа с разных устройств (PeerJS WebRTC + BroadcastChannel) ===
+      const PEER_COLORS = ['#2563eb', '#059669', '#d97706', '#7c3aed', '#e11d48'];
+      const collabClientId = 'u_' + Math.random().toString(36).slice(2, 9);
+      const collabColor = PEER_COLORS[Math.floor(Math.random() * PEER_COLORS.length)];
+      let collabUserName = localStorage.getItem('gn_user_name') || ('Участник ' + Math.floor(10 + Math.random() * 89));
+      let roomCode = '';
+      let isRoomHost = false;
+      let peerInstance = null;
+      const peerConnections = new Map();
+      const connectedMembers = new Map();
+      let localBroadcastChannel = null;
+      let lastCursorSentAt = 0;
+
+      function getOrCreateRoomCode() {
+        const url = new URL(window.location.href);
+        let code = (url.searchParams.get('room') || '').trim().replace(/[^a-zA-Z0-9_-]/g, '');
+        if (!code) {
+          code = 'gn' + Math.random().toString(36).slice(2, 8);
+          url.searchParams.set('room', code);
+          try {
+            window.history.replaceState({}, '', url.toString());
+          } catch (_) {}
+        }
+        return code;
+      }
+
+      function serializePagesForSync() {
+        return state.pages.map((p) => ({
+          strokes: p.strokes || [],
+          objects: (p.objects || []).map((o) => {
+            const copy = { ...o };
+            delete copy._img;
+            return copy;
+          })
+        }));
+      }
+
+      function applyIncomingFullSync(payload) {
+        if (!payload || !Array.isArray(payload.pages) || payload.pages.length === 0) return;
+        state.pages = payload.pages.map((p) => ({
+          strokes: Array.isArray(p.strokes) ? p.strokes : [],
+          objects: Array.isArray(p.objects) ? p.objects : [],
+          history: []
+        }));
+        if (state.currentPageIndex >= state.pages.length) {
+          state.currentPageIndex = state.pages.length - 1;
+        }
+        updatePageIndicator();
+        renderAll();
+      }
+
+      function updateCollabUI() {
+        const statusLine = document.getElementById('collab-status-line');
+        const linkInput = document.getElementById('collab-link-input');
+        const peersList = document.getElementById('collab-peers-list');
+        const btnText = document.getElementById('collab-btn-text');
+        const totalUsers = 1 + connectedMembers.size;
+
+        if (btnText) {
+          btnText.textContent = totalUsers > 1 ? `Онлайн: ${totalUsers}` : 'Совместно';
+        }
+        if (linkInput) {
+          const shareUrl = new URL(window.location.href);
+          shareUrl.searchParams.set('room', roomCode);
+          linkInput.value = shareUrl.toString();
+        }
+        if (statusLine) {
+          statusLine.textContent = `Комната: ${roomCode} • Устройств онлайн: ${totalUsers} / 5`;
+        }
+        if (peersList) {
+          peersList.innerHTML = '';
+          const selfChip = document.createElement('span');
+          selfChip.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold text-white';
+          selfChip.style.backgroundColor = collabColor;
+          selfChip.textContent = `${collabUserName} (вы)`;
+          peersList.appendChild(selfChip);
+
+          connectedMembers.forEach((info) => {
+            const chip = document.createElement('span');
+            chip.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold text-white';
+            chip.style.backgroundColor = info.color || '#059669';
+            chip.textContent = info.name || 'Участник';
+            peersList.appendChild(chip);
+          });
+        }
+      }
+
+      function broadcastCollab(msg, excludePeerId) {
+        const packet = {
+          ...msg,
+          senderId: collabClientId,
+          senderName: collabUserName,
+          senderColor: collabColor
+        };
+        peerConnections.forEach((conn, peerId) => {
+          if (peerId !== excludePeerId && conn && conn.open) {
+            try {
+              conn.send(packet);
+            } catch (_) {}
+          }
+        });
+        if (localBroadcastChannel) {
+          try {
+            localBroadcastChannel.postMessage(packet);
+          } catch (_) {}
+        }
+      }
+
+      function broadcastFullSync() {
+        broadcastCollab({
+          type: 'full_sync',
+          pages: serializePagesForSync()
+        });
+      }
+
+      function sendCursorThrottled(wx, wy) {
+        const now = performance.now();
+        if (now - lastCursorSentAt < 45) return;
+        lastCursorSentAt = now;
+        broadcastCollab({
+          type: 'cursor',
+          pageIndex: state.currentPageIndex,
+          x: wx,
+          y: wy
+        });
+      }
+
+      function handleCollabPacket(packet, fromPeerId) {
+        if (!packet || packet.senderId === collabClientId) return;
+
+        if (packet.senderId) {
+          connectedMembers.set(packet.senderId, {
+            name: packet.senderName || 'Участник',
+            color: packet.senderColor || '#059669'
+          });
+        }
+
+        // Если мы хост комнаты, ретранслируем пакет остальным подключённым устройствам
+        if (isRoomHost && fromPeerId) {
+          broadcastCollab(packet, fromPeerId);
+        }
+
+        if (packet.type === 'hello') {
+          updateCollabUI();
+          if (isRoomHost) {
+            broadcastFullSync();
+          }
+        } else if (packet.type === 'full_sync') {
+          applyIncomingFullSync(packet);
+          updateCollabUI();
+        } else if (packet.type === 'live_stroke') {
+          remoteLiveStrokes.set(packet.senderId, {
+            ...(packet.stroke || {}),
+            pageIndex: packet.pageIndex ?? 0
+          });
+          renderOverlayStrokes();
+        } else if (packet.type === 'live_stroke_end') {
+          remoteLiveStrokes.delete(packet.senderId);
+          renderOverlayStrokes();
+        } else if (packet.type === 'commit_stroke') {
+          remoteLiveStrokes.delete(packet.senderId);
+          const targetIdx = typeof packet.pageIndex === 'number' ? packet.pageIndex : 0;
+          while (state.pages.length <= targetIdx) {
+            state.pages.push(createPage());
+          }
+          const targetPage = state.pages[targetIdx];
+          if (packet.stroke && !targetPage.strokes.some((s) => s.id && s.id === packet.stroke.id)) {
+            targetPage.strokes.push(packet.stroke);
+          }
+          updatePageIndicator();
+          renderStrokesOnly();
+        } else if (packet.type === 'cursor') {
+          remoteCursors.set(packet.senderId, {
+            x: packet.x,
+            y: packet.y,
+            pageIndex: packet.pageIndex ?? 0,
+            name: packet.senderName || 'Участник',
+            color: packet.senderColor || '#059669',
+            updatedAt: performance.now()
+          });
+          renderOverlayStrokes();
+        }
+      }
+
+      function setupPeerConnection(conn) {
+        if (!conn) return;
+        if (peerConnections.size >= 5) {
+          try { conn.close(); } catch (_) {}
+          return;
+        }
+        conn.on('open', () => {
+          peerConnections.set(conn.peer, conn);
+          conn.send({
+            type: 'hello',
+            senderId: collabClientId,
+            senderName: collabUserName,
+            senderColor: collabColor
+          });
+          if (isRoomHost) {
+            conn.send({
+              type: 'full_sync',
+              senderId: collabClientId,
+              senderName: collabUserName,
+              senderColor: collabColor,
+              pages: serializePagesForSync()
+            });
+          }
+          updateCollabUI();
+        });
+        conn.on('data', (data) => handleCollabPacket(data, conn.peer));
+        conn.on('close', () => {
+          peerConnections.delete(conn.peer);
+          updateCollabUI();
+        });
+        conn.on('error', () => {
+          peerConnections.delete(conn.peer);
+          updateCollabUI();
+        });
+      }
+
+      function initCollaboration(targetCode) {
+        roomCode = targetCode || getOrCreateRoomCode();
+        connectedMembers.clear();
+        remoteLiveStrokes.clear();
+        remoteCursors.clear();
+
+        if (localBroadcastChannel) {
+          try { localBroadcastChannel.close(); } catch (_) {}
+        }
+        if ('BroadcastChannel' in window) {
+          localBroadcastChannel = new BroadcastChannel('glassnote_room_' + roomCode);
+          localBroadcastChannel.onmessage = (ev) => handleCollabPacket(ev.data, null);
+          localBroadcastChannel.postMessage({
+            type: 'hello',
+            senderId: collabClientId,
+            senderName: collabUserName,
+            senderColor: collabColor
+          });
+        }
+
+        if (peerInstance) {
+          try { peerInstance.destroy(); } catch (_) {}
+          peerInstance = null;
+        }
+        peerConnections.clear();
+        updateCollabUI();
+
+        if (!window.Peer) return;
+        const hostPeerId = 'glassnote-room-' + roomCode;
+
+        // Пробуем занять ID комнаты как ведущий узел; если занят — подключаемся как участник
+        const hostCandidate = new window.Peer(hostPeerId);
+        hostCandidate.on('open', () => {
+          isRoomHost = true;
+          peerInstance = hostCandidate;
+          peerInstance.on('connection', (incomingConn) => setupPeerConnection(incomingConn));
+          updateCollabUI();
+        });
+        hostCandidate.on('error', (err) => {
+          if (err && err.type === 'unavailable-id') {
+            isRoomHost = false;
+            try { hostCandidate.destroy(); } catch (_) {}
+            const guestPeer = new window.Peer();
+            guestPeer.on('open', () => {
+              peerInstance = guestPeer;
+              const connToHost = guestPeer.connect(hostPeerId, { reliable: true });
+              setupPeerConnection(connToHost);
+              updateCollabUI();
+            });
+          }
+        });
+      }
+
+      const collabBtn = document.getElementById('collab-toggle-btn');
+      const collabNameInput = document.getElementById('collab-name-input');
+      const collabCopyBtn = document.getElementById('collab-copy-btn');
+      const collabJoinBtn = document.getElementById('collab-join-btn');
+      const collabJoinCodeInput = document.getElementById('collab-join-code-input');
+
+      if (collabNameInput) {
+        collabNameInput.value = collabUserName;
+        collabNameInput.addEventListener('pointerdown', (e) => e.stopPropagation());
+        collabNameInput.addEventListener('input', (e) => {
+          collabUserName = e.target.value.trim() || 'Участник';
+          localStorage.setItem('gn_user_name', collabUserName);
+          updateCollabUI();
+          broadcastCollab({ type: 'hello' });
+        });
+      }
+
+      if (collabJoinCodeInput) {
+        collabJoinCodeInput.addEventListener('pointerdown', (e) => e.stopPropagation());
+      }
+
+      if (collabBtn) {
+        collabBtn.addEventListener('click', () => {
+          const panel = document.getElementById('collab-panel');
+          const wasHidden = panel.classList.contains('hidden');
+          closeAllPanels();
+          if (wasHidden) {
+            updateCollabUI();
+            panel.classList.remove('hidden');
+          }
+        });
+      }
+
+      if (collabCopyBtn) {
+        collabCopyBtn.addEventListener('click', () => {
+          const linkInput = document.getElementById('collab-link-input');
+          if (!linkInput) return;
+          linkInput.select();
+          document.execCommand('copy');
+          showToast('Ссылка комнаты скопирована — откройте её на втором устройстве');
+        });
+      }
+
+      if (collabJoinBtn) {
+        collabJoinBtn.addEventListener('click', () => {
+          const rawVal = (collabJoinCodeInput && collabJoinCodeInput.value || '').trim();
+          if (!rawVal) return showToast('Введите код комнаты или вставьте ссылку');
+          let extracted = rawVal;
+          try {
+            if (rawVal.includes('room=')) {
+              extracted = new URL(rawVal).searchParams.get('room') || rawVal;
+            }
+          } catch (_) {}
+          extracted = extracted.replace(/[^a-zA-Z0-9_-]/g, '');
+          if (!extracted) return showToast('Некорректный код комнаты');
+          const url = new URL(window.location.href);
+          url.searchParams.set('room', extracted);
+          try { window.history.replaceState({}, '', url.toString()); } catch (_) {}
+          initCollaboration(extracted);
+          showToast(`Подключено к комнате ${extracted}`);
+        });
+      }
+
       function bootSheet() {
+        ensureOverlayCanvas();
         centerA4Sheet();
         updatePageIndicator();
         updateActiveInkBadge();
         renderFormulaPreview();
         renderAll();
+        initCollaboration();
       }
 
       window.addEventListener('load', bootSheet);
