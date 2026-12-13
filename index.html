@@ -49,215 +49,35 @@
     html, body {
       margin: 0;
       padding: 0;
+      position: fixed;
+      inset: 0;
       width: 100%;
       height: 100%;
       overflow: hidden;
+      overscroll-behavior: none;
       font-family: 'Inter', 'Didact Gothic', sans-serif;
       background: linear-gradient(135deg, #e2e8f0 0%, #dbeafe 48%, #ede9fe 100%);
       color: #0f172a;
     }
 
-    canvas, header, aside, .drag-bar, .resize-handle {
-      user-select: none;
-      -webkit-user-select: none;
+    #app {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+      overflow: hidden !important;
+      touch-action: none;
     }
-
-    .liquid-glass {
-      background: var(--glass-bg);
-      backdrop-filter: var(--glass-blur);
-      -webkit-backdrop-filter: var(--glass-blur);
-      border: 1px solid var(--glass-border);
-      box-shadow: var(--glass-shadow);
-    }
-
-    .liquid-glass-strong {
-      background: var(--glass-bg-strong);
-      backdrop-filter: var(--glass-blur);
-      -webkit-backdrop-filter: var(--glass-blur);
-      border: 1px solid var(--glass-border);
-      box-shadow: var(--glass-shadow);
-    }
-
     #board-canvas {
       display: block;
-      width: 100%;
-      height: 100%;
-      touch-action: none;
-      position: relative;
-      z-index: 5;
-      background: transparent;
-    }
-
-    #objects-layer {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      overflow: hidden;
-      z-index: 12;
-      opacity: 1;
-      visibility: visible;
-    }
-
-    /* Когда выбран инструмент рисования, стирания, лассо или указки, объекты пропускают ввод, но остаются видимыми */
-    body.drawing-pass-through #board-canvas {
-      z-index: 5 !important;
-      pointer-events: auto !important;
-      background: transparent !important;
-    }
-
-    body.drawing-pass-through #objects-layer {
-      z-index: 12 !important;
-      opacity: 1 !important;
-      visibility: visible !important;
-      display: block !important;
-      pointer-events: none !important;
-    }
-
-    body.drawing-pass-through #objects-layer .board-object {
-      opacity: 1 !important;
-      visibility: visible !important;
-      display: block !important;
-      pointer-events: none !important;
-    }
-
-    body.drawing-pass-through #objects-layer,
-    body.drawing-pass-through #objects-layer * {
-      pointer-events: none !important;
-    }
-
-    #overlay-strokes-canvas {
       position: absolute !important;
       inset: 0 !important;
       width: 100% !important;
       height: 100% !important;
-      pointer-events: none !important;
-      z-index: 28 !important;
-    }
-
-    body.drawing-pass-through #objects-layer,
-    body.drawing-pass-through #objects-layer * {
-      pointer-events: none !important;
-    }
-
-    #active-ink-badge {
-      position: fixed;
-      top: 4.5rem;
-      right: 0.75rem;
-      z-index: 35;
-      pointer-events: none;
-      display: none;
-      align-items: center;
-      gap: 0.45rem;
-      padding: 0.35rem 0.65rem;
-      border-radius: 9999px;
-      font-size: 11px;
-      font-weight: 600;
-      color: #0f172a;
-    }
-
-    #active-ink-badge.visible {
-      display: inline-flex;
-    }
-
-    .board-object {
-      position: absolute;
-      border-radius: 16px;
-      pointer-events: auto;
-    }
-
-    .drag-bar {
-      position: absolute;
-      top: -12px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 36px;
-      height: 12px;
-      border-radius: 9999px;
-      background: #2563eb;
-      border: 1.5px solid #ffffff;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22);
-      cursor: grab;
       touch-action: none;
       z-index: 5;
-    }
-
-    .drag-bar:active {
-      cursor: grabbing;
-    }
-
-    .board-editable {
-      width: 100%;
-      height: 100%;
-      border: none;
-      outline: none;
       background: transparent;
-      border-radius: 16px;
-      resize: none;
-      line-height: 1.35;
-      font-size: 16px;
-      user-select: text;
-      -webkit-user-select: text;
-      touch-action: auto;
     }
-
-    .board-table {
-      width: 100%;
-      height: 100%;
-      border-collapse: separate;
-      border-spacing: 0;
-      border-radius: 14px;
-      overflow: hidden;
-      table-layout: fixed;
-    }
-
-    .board-table td {
-      border-right: 1px solid currentColor;
-      border-bottom: 1px solid currentColor;
-      padding: 0;
-      vertical-align: middle;
-    }
-
-    .board-table tr td:last-child {
-      border-right: none;
-    }
-
-    .board-table tr:last-child td {
-      border-bottom: none;
-    }
-
-    .board-table td input {
-      width: 100%;
-      height: 100%;
-      border: none;
-      outline: none;
-      background: transparent;
-      text-align: center;
-      padding: 2px 4px;
-      font-size: 16px;
-      user-select: text;
-      -webkit-user-select: text;
-      touch-action: auto;
-    }
-
-    .resize-handle {
-      position: absolute;
-      right: -6px;
-      bottom: -6px;
-      width: 16px;
-      height: 16px;
-      border-radius: 9999px;
-      background: #2563eb;
-      border: 2px solid #ffffff;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
-      cursor: nwse-resize;
-      touch-action: none;
-    }
-
-    @media (max-width: 768px) {
-      .side-rail-btn {
-        width: 1.75rem !important;
-        height: 1.75rem !important;
-      }
       .top-inspector-bar {
         top: 2.85rem !important;
         left: 2.85rem !important;
@@ -770,10 +590,15 @@
       }
 
       function screenToWorld(clientX, clientY) {
-        const rect = (appContainer || canvas).getBoundingClientRect();
+        const targetEl = overlayStrokeCanvas || canvas;
+        const rect = targetEl.getBoundingClientRect();
+        const scaleX = rect.width > 0 ? (targetEl.clientWidth || rect.width) / rect.width : 1;
+        const scaleY = rect.height > 0 ? (targetEl.clientHeight || rect.height) / rect.height : 1;
+        const localX = (clientX - rect.left) * scaleX;
+        const localY = (clientY - rect.top) * scaleY;
         return {
-          x: (clientX - rect.left - state.cameraX) / state.zoom,
-          y: (clientY - rect.top - state.cameraY) / state.zoom
+          x: (localX - state.cameraX) / state.zoom,
+          y: (localY - state.cameraY) / state.zoom
         };
       }
 
@@ -2162,9 +1987,9 @@
       }
 
       function ensureOverlayCanvas() {
-        const rect = (appContainer || canvas).getBoundingClientRect();
-        const viewW = Math.max(1, Math.round(rect.width || window.innerWidth || 800));
-        const viewH = Math.max(1, Math.round(rect.height || window.innerHeight || 600));
+        const rect = canvas.getBoundingClientRect();
+        const viewW = Math.max(1, Math.round(canvas.clientWidth || rect.width || window.innerWidth || 800));
+        const viewH = Math.max(1, Math.round(canvas.clientHeight || rect.height || window.innerHeight || 600));
         const dpr = window.devicePixelRatio || 1;
 
         if (!overlayStrokeCanvas) {
@@ -3027,9 +2852,16 @@
 
       if (window.visualViewport) {
         window.visualViewport.addEventListener('resize', () => {
+          if (appContainer && window.visualViewport) {
+            appContainer.style.height = `${Math.round(window.visualViewport.height)}px`;
+            appContainer.style.top = `${Math.round(window.visualViewport.offsetTop)}px`;
+          }
           renderAll();
         });
         window.visualViewport.addEventListener('scroll', () => {
+          if (appContainer && window.visualViewport) {
+            appContainer.style.top = `${Math.round(window.visualViewport.offsetTop)}px`;
+          }
           renderAll();
         });
       }
